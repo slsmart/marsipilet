@@ -32,6 +32,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #rocket{z-index:3;will-change:transform}
 .eye{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}
 header{position:fixed;z-index:6;top:0;left:0;right:0;max-width:480px;margin:auto;padding:calc(8px + env(safe-area-inset-top)) 12px 0;display:flex;gap:10px;align-items:center}
+#trip{position:absolute;left:12px;top:calc(100% + 7px);height:40px;padding:0 16px;border-radius:20px;background:var(--gold);color:var(--ink);font-size:16px;font-weight:800;line-height:40px;white-space:nowrap;box-shadow:0 3px 0 #b98313}
 #hud{flex:1;min-width:0;background:#15123be8;border-radius:18px;padding:7px 14px 9px}
 #hud div:first-child{display:flex;justify-content:space-between;gap:8px}
 h1{font-size:18px;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -83,7 +84,7 @@ h1{font-size:18px;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;te
 </defs></svg>
 <canvas id="stars" style="z-index:1"></canvas>
 <header><div id="hud"><div><h1 id="who">Missioon Marsile</h1><span id="count"></span></div><div id="bar"><i></i></div><button id="price" hidden><span id="p1"></span><span id="p2"></span></button></div>
-<button id="snd" aria-label="Heli"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9Z" fill="#fff"/><path class="w" d="M16.5 9q2 3 0 6M19.5 6.500q4 5.500 0 11"/><path class="x" d="m17 9 5 6M22 9l-5 6"/></svg></button></header>
+<button id="snd" aria-label="Heli"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9Z" fill="#fff"/><path class="w" d="M16.5 9q2 3 0 6M19.5 6.500q4 5.500 0 11"/><path class="x" d="m17 9 5 6M22 9l-5 6"/></svg></button><button id="trip" hidden></button></header>
 <main id="sky"><div id="stage" style="z-index:2"><svg id="scene" aria-hidden="true"></svg></div></main>
 <div id="say" role="status"></div>
 <div id="tray"><button id="peek"></button><div id="txt"><b id="msg">Laadin…</b><span id="sub"></span></div></div>
@@ -341,7 +342,7 @@ fetch('progress.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.jso
   const buys=demo?[{date:'2026-12-24',shares:full50?d.goalShares:12,price:156}]:d.kids[id];if(!buys){$('msg').textContent='See pilet pole veel valmis';$('sub').textContent='Skaneeri oma pileti QR-kood uuesti.';return}
   total=d.goalShares;dates=buys.flatMap(p=>Array(p.shares).fill(p.date)).slice(0,total);
   paid=buys.flatMap(p=>Array(p.shares).fill(p.price));placed=Math.max(0,Math.min(+store.get(key)||0,dates.length));found=new Set((store.get(key+'-pals')||'').split(',').filter(k=>pals.some(p=>p.k===k)));
-  $('who').textContent=`Reisija ${name}`;build();paint();showPrice();
+  $('who').textContent=(full50?'Proovilend: ':'Reisija ')+name;trip();build();paint();showPrice();
   if('scrollRestoration'in history)history.scrollRestoration='manual';
   const go=()=>dates.length>placed?show(placed+1,false):placed?show(placed,false):scrollTo(0,document.documentElement.scrollHeight);go();requestAnimationFrame(go);
 }).catch(()=>{$('msg').textContent='Missiooni laadimine ebaõnnestus.';$('sub').textContent='Proovi varsti uuesti.'});
@@ -351,5 +352,9 @@ function showPrice(){fetch('price.json',{cache:'no-store'}).then(r=>{if(!r.ok)th
   quote=full50?TICKET2056/total:p.price;$('p1').textContent=full50?'Aktsia 2056: '+usd(quote):'SpaceX aktsia '+usd(quote);$('price').hidden=false;value();tray();
   $('price').onclick=()=>{notes([[880,0],[1175,.08,.25]]);burst(...mid($('price')),14,4);say(full50?`Oletus: kui pilet maksab aastal 2056 ${usd(TICKET2056)}, peab üks aktsia siis maksma ${usd(quote)}. Täna maksab see ${usd(p.price)}.`:`SpaceX-i aktsia hind seisuga ${p.date.split('-').reverse().join('.')}. Hind võib tõusta ja langeda.`)}
 }).catch(()=>{})}
+/* practice flight: same child, all 50 stickers, nothing saved; "b" remembers the way back to the real board */
+function trip(){const home=q.get('b'),b=$('trip');if(full50&&!home)return;
+  b.textContent=full50?'Tagasi minu tahvlile':'Proovi kogu lendu!';b.hidden=false;
+  b.onclick=()=>{location.hash=new URLSearchParams(full50?{k:home,n:name}:{k:'demo50',n:name,b:id})}}
 addEventListener('hashchange',()=>location.reload());
 </script></body></html>
