@@ -160,7 +160,7 @@ function build(){
     if(fresh){found.add(p.k);store.set(key+'-pals',[...found].join());b.classList.remove('hid');if(found.size===pals.length){notes([[523,.5],[659,.62],[784,.74],[1047,.86,.5]]);burst(vw/2,vh/2,90,9)}tray()}
     say(fresh&&found.size===pals.length?'Hurraa! Leidsid üles kõik kosmosesõbrad!':p.t+(fresh?` (Sõpru leitud: ${found.size} / ${pals.length})`:''))})}
   for(let i=1;i<=total;i++){const s=add('slot',X(i),Y(i),52,'','',(b,e)=>tap(i,e));s.id='slot'+i;s.style.setProperty('--r',((i*47)%25-12)+'deg')}
-  const r=add('',195,H-306,70,rocketArt,'Rakett',b=>{jump(b,[{transform:'none'},{transform:'translateY(5px)'},{transform:'translateY(-70px) rotate(12deg)'},{transform:'translateY(-40px) rotate(-190deg)'},{transform:'rotate(-360deg)'}],1300);notes([[120,0,.9,700]],'sawtooth');const[x,y]=mid(b);burst(x,y+30,18,4);say(['Viis, neli, kolm, kaks, üks… start!','Vuhuu! Lendame SpaceX-iga Marsile!','Kapten '+name+', rakett on valmis!'][Math.floor(Math.random()*3)])});r.id='rocket';
+  const r=add('',195,H-306,70,rocketArt,'Rakett',b=>{jump(b,[{transform:'none'},{transform:'translateY(5px)'},{transform:'translateY(-70px) rotate(12deg)'},{transform:'translateY(-40px) rotate(-190deg)'},{transform:'rotate(-360deg)'}],1300);notes([[120,0,.9,700]],'sawtooth');const[x,y]=mid(b);burst(x,y+30,18,4);say(['Viis, neli, kolm, kaks, üks… start!','Vuhuu! Lendame SpaceX-iga Marsile!','Reisija '+name+', rakett on valmis!'][Math.floor(Math.random()*3)])});r.id='rocket';
   $('sky').onclick=e=>{burst(e.clientX,e.clientY,7,2.500,.03);notes([[600+Math.random()*700,0,.12]])};
 }
 function paint(){for(let i=1;i<=total;i++){const s=$('slot'+i),on=i<=placed,nx=i===placed+1&&i<=dates.length;s.className='at slot'+(on?' on':nx?' next':'');s.innerHTML=on?art(i):i;s.setAttribute('aria-label','Kleeps '+i+(on?', kleebitud':nx?', kleebi siia':''))}
@@ -258,7 +258,7 @@ fetch('progress.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.jso
   const buys=demo?[{date:'2026-12-24',shares:12,price:156}]:d.kids[id];if(!buys){$('msg').textContent='See pilet pole veel valmis';$('sub').textContent='Skaneeri oma pileti QR-kood uuesti.';return}
   total=d.goalShares;dates=buys.flatMap(p=>Array(p.shares).fill(p.date)).slice(0,total);
   paid=buys.flatMap(p=>Array(p.shares).fill(p.price));placed=Math.max(0,Math.min(+store.get(key)||0,dates.length));found=new Set((store.get(key+'-pals')||'').split(',').filter(k=>pals.some(p=>p.k===k)));
-  $('who').textContent=`Kapten ${name}`;build();paint();showPrice();
+  $('who').textContent=`Reisija ${name}`;build();paint();showPrice();
   if('scrollRestoration'in history)history.scrollRestoration='manual';
   const go=()=>dates.length>placed?show(placed+1,false):placed?show(placed,false):scrollTo(0,document.documentElement.scrollHeight);go();requestAnimationFrame(go);
 }).catch(()=>{$('msg').textContent='Missiooni laadimine ebaõnnestus.';$('sub').textContent='Proovi varsti uuesti.'});
