@@ -27,7 +27,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .pal.hid svg{filter:grayscale(1) brightness(.75);opacity:.6}
 .pal.hid::after{content:"?";position:absolute;right:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--gold);color:var(--ink);font-weight:800;line-height:29px;animation:pulse 1s infinite alternate}
 .pal svg,#rocket svg{animation:bob 3s ease-in-out infinite alternate}
-#rocket{z-index:3;transition:left 1.1s ease-in-out,top 1.1s ease-in-out}
+#rocket{z-index:3;will-change:transform}
 .eye{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}
 header{position:fixed;z-index:6;top:0;left:0;right:0;max-width:480px;margin:auto;padding:calc(8px + env(safe-area-inset-top)) 12px 0;display:flex;gap:10px;align-items:center}
 #hud{flex:1;min-width:0;background:#15123be8;border-radius:18px;padding:7px 14px 9px}
@@ -122,7 +122,23 @@ let lastT=0;function loop(t){const k=Math.min(3,(t-lastT)/16.7);lastT=t;sky(t);f
 function burst(x,y,n=16,pow=4,g=.12){if(calm)return;for(let i=0;i<n;i++){const a=Math.random()*6.28,v=pow*(.3+Math.random());bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-pow*.4,g,life:1,a,s:5+Math.random()*6,c:confetti[i%5]})}}
 function firework(x,y){if(calm)return;const c=confetti[Math.floor(Math.random()*5)];for(let i=0;i<38;i++){const a=i/38*6.283,v=i%2?6.5:4;bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:.05,life:1,a,s:5,o:1,d:.016,c:i%2?c:'#fff'})}notes([[150,0,.25,50],[1300+Math.random()*500,.05,.3,500]])}
 function rain(n){if(calm)return;for(let i=0;i<n;i++)bits.push({x:Math.random()*vw,y:-20-Math.random()*vh*.6,vx:Math.random()*2-1,vy:3+Math.random()*3,g:.015,life:1.6,d:.009,a:Math.random()*6,s:7+Math.random()*7,c:confetti[i%5]})}
-function flames(ms){if(calm)return;const end=performance.now()+ms;(function puff(){const[x,y]=mid($('rocket'));for(let i=0;i<4;i++)bits.push({x:x+Math.random()*12-6,y:y+30,vx:Math.random()*3-1.5,vy:2+Math.random()*4,g:0,life:1,d:.035,a:0,o:1,s:6+Math.random()*8,c:['#ffd25e','#ff9d2e','#ff6b4a','#fff'][i]});if(performance.now()<end)requestAnimationFrame(puff)})()}
+function flames(ms){if(calm)return;const end=performance.now()+ms,el=$('rocket');(function puff(){
+  const[x,y]=mid(el),m=getComputedStyle(el).transform.match(/-?[\d.e-]+/g),t=m&&m.length>=6?Math.atan2(+m[1],+m[0]):0,dx=-Math.sin(t),dy=Math.cos(t);
+  for(let i=0;i<3;i++){const v=2+Math.random()*3,w=Math.random()*2-1;bits.push({x:x+dx*32+dy*w*5,y:y+dy*32-dx*w*5,vx:dx*v+dy*w,vy:dy*v-dx*w,g:0,life:1,d:.04,a:0,o:1,s:5+Math.random()*7,c:['#ffd25e','#ff9d2e','#ff6b4a','#fff'][Math.floor(Math.random()*4)]})}
+  if(performance.now()<end)requestAnimationFrame(puff)})()}
+/* rocket flight: sample a curve into many small steps so the motion is one continuous glide */
+const FLIGHT=2300, ease=t=>t*t*t*(t*(t*6-15)+10);
+function glide(at,ms){const el=$('rocket');el.getAnimations().forEach(a=>a.cancel());const u=$('stage').offsetWidth/390,k=[];
+  for(let n=0;n<=60;n++){const[x,y,deg]=at(ease(n/60));k.push({transform:`translate(${(x*u).toFixed(2)}px,${(y*u).toFixed(2)}px) rotate(${deg.toFixed(2)}deg)`})}
+  return el.animate(k,{duration:ms,easing:'linear'})}
+function flyTo(x,y){const el=$('rocket'),ox=+el.style.getPropertyValue('--x'),oy=+el.style.getPropertyValue('--y');
+  el.style.setProperty('--x',x);el.style.setProperty('--y',y);if(calm)return;
+  const sx=ox-x,sy=oy-y,side=x>195?-1:1,p=[[sx,sy],[sx+side*85,sy-25],[side*85,55],[0,0]];
+  const B=(t,i)=>(1-t)**3*p[0][i]+3*(1-t)**2*t*p[1][i]+3*(1-t)*t*t*p[2][i]+t**3*p[3][i];
+  glide(t=>{const e=.01,q=Math.min(1,t+e),o=Math.max(0,t-e),dx=B(q,0)-B(o,0),dy=B(q,1)-B(o,1),lean=Math.atan2(dx,Math.abs(dy)+.8)*57.3;
+    return[B(t,0),B(t,1),Math.max(-38,Math.min(38,lean))*Math.sin(Math.PI*t)]},FLIGHT);flames(FLIGHT-250)}
+function loopRocket(){if(calm)return;const side=+$('rocket').style.getPropertyValue('--x')>195?-1:1,R=52;
+  glide(t=>{const a=t*2*Math.PI;return[side*R*(1-Math.cos(a)),-R*Math.sin(a),side*a*57.2958]},2200);flames(2000)}
 const mid=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
 addEventListener('resize',size);size();if(calm)addEventListener('scroll',()=>sky(0),{passive:true});else requestAnimationFrame(loop);
 
@@ -164,12 +180,12 @@ function build(){
     if(fresh){found.add(p.k);store.set(key+'-pals',[...found].join());b.classList.remove('hid');if(found.size===pals.length){notes([[523,.5],[659,.62],[784,.74],[1047,.86,.5]]);burst(vw/2,vh/2,90,9)}tray()}
     say(fresh&&found.size===pals.length?'Hurraa! Leidsid üles kõik kosmosesõbrad!':p.t+(fresh?` (Sõpru leitud: ${found.size} / ${pals.length})`:''))})}
   for(let i=1;i<=total;i++){const s=add('slot',X(i),Y(i),52,'','',(b,e)=>tap(i,e));s.id='slot'+i;s.style.setProperty('--r',((i*47)%25-12)+'deg')}
-  const r=add('',195,H-306,70,rocketArt,'Rakett',b=>{jump(b,[{transform:'none'},{transform:'translateY(5px)'},{transform:'translateY(-70px) rotate(12deg)'},{transform:'translateY(-40px) rotate(-190deg)'},{transform:'rotate(-360deg)'}],1300);notes([[120,0,.9,700]],'sawtooth');const[x,y]=mid(b);burst(x,y+30,18,4);say(['Viis, neli, kolm, kaks, üks… start!','Vuhuu! Lendame SpaceX-iga Marsile!','Reisija '+name+', rakett on valmis!'][Math.floor(Math.random()*3)])});r.id='rocket';
+  const r=add('',195,H-306,70,rocketArt,'Rakett',b=>{if(busy||b.getAnimations().length)return;loopRocket();notes([[120,0,1.9,600]],'sawtooth');say(['Viis, neli, kolm, kaks, üks… start!','Vuhuu! Lendame SpaceX-iga Marsile!','Reisija '+name+', rakett on valmis!'][Math.floor(Math.random()*3)])});r.id='rocket';
   $('sky').onclick=e=>{burst(e.clientX,e.clientY,7,2.500,.03);notes([[600+Math.random()*700,0,.12]])};
 }
-function paint(){for(let i=1;i<=total;i++){const s=$('slot'+i),on=i<=placed,nx=i===placed+1&&i<=dates.length;s.className='at slot'+(on?' on':nx?' next':'');s.innerHTML=on?art(i):i;s.setAttribute('aria-label','Kleeps '+i+(on?', kleebitud':nx?', kleebi siia':''))}
+function paint(fly){for(let i=1;i<=total;i++){const s=$('slot'+i),on=i<=placed,nx=i===placed+1&&i<=dates.length;s.className='at slot'+(on?' on':nx?' next':'');s.innerHTML=on?art(i):i;s.setAttribute('aria-label','Kleeps '+i+(on?', kleebitud':nx?', kleebi siia':''))}
   $('trail').setAttribute('d',placed>1?pathTo(1,placed):'');
-  const r=$('rocket');if(placed){r.style.setProperty('--x',X(placed)+(X(placed)>195?-54:54));r.style.setProperty('--y',Y(placed))}
+  const r=$('rocket');if(placed){const x=X(placed)+(X(placed)>195?-54:54),y=Y(placed);if(fly)flyTo(x,y);else{r.style.setProperty('--x',x);r.style.setProperty('--y',y)}}
   $('count').textContent=`${placed} / ${total}`;document.querySelector('#bar i').style.width=100*placed/total+'%';value();tray()}
 function value(){if(!quote)return;const t='Sinul: '+usd(quote*placed),e=$('p2');if(e.textContent&&e.textContent!==t)jump(e,[{transform:'none',color:'#ffd25e'},{transform:'scale(1.35)',color:'#ffd25e'},{transform:'none'}],900);e.textContent=t}
 function tray(){const w=dates.length-placed;const pk=$('peek');pk.classList.toggle('has',!!w);pk.disabled=!w;pk.setAttribute('aria-label',w?'Kleebi uus kleeps':'Kosmosesõber');
@@ -206,20 +222,20 @@ async function ceremony(i,s){
 }
 async function settle(){let last=-1;for(let n=0;n<30&&last!==scrollY;n++){last=scrollY;await wait(100)}}
 async function stick(from){
-  if(busy||!waiting())return;busy=true;clearHint();const i=placed+1,s=$('slot'+i),big=i%10===0||i===total,full=big||!partied;partied=true;
+  if(busy||!waiting())return;busy=true;clearHint();hush();const i=placed+1,s=$('slot'+i),big=i%10===0||i===total,full=big||!partied;partied=true;
   try{
     if(!from&&!visible(s)){show(i,true);await settle()}
     if(!calm){const f=document.createElement('div'),[ax,ay]=from||mid($('peek')),[bx,by]=mid(s),ms=from?300:750;f.id='fly';f.innerHTML=art(i);document.body.append(f);
       f.animate([at(ax,ay,'scale(1.4)'),{...at((ax+bx)/2,Math.min(ay,by)-(from?18:50),'scale(2.1) rotate(-14deg)'),offset:.55,easing:'ease-in'},at(bx,by,'scale(.85) rotate(0)')],{duration:ms,easing:'ease-out',fill:'forwards'});await wait(ms);f.remove()}
-    placed=i;store.set(key,placed);const[x,y]=mid(s);paint();
+    placed=i;store.set(key,placed);const[x,y]=mid(s);paint(true);
     notes([[110,0,.3,45],[660,.06],[990,.16,.3]]);if(navigator.vibrate)navigator.vibrate(big?[60,40,60,40,120]:[50,40,30]);
     if(!calm){jump(s,[{transform:'scale(.7)'},{transform:'scale(1.45)'},{transform:'scale(.9)'},{transform:'scale(1.1)'},{transform:`rotate(${s.style.getPropertyValue('--r')})`}],600);
       for(let n=0;n<3;n++){const e=document.createElement('div');e.className='ring';e.style.cssText=`left:${x}px;top:${y}px;opacity:0`;document.body.append(e);e.animate([{transform:'scale(.6)',opacity:1},{transform:`scale(${full?6:3.5})`,opacity:0}],{duration:750,delay:n*130,easing:'ease-out'});setTimeout(()=>e.remove(),900+n*130)}
       $('sky').animate([0,-9,8,-6,5,-2,0].map((v,n)=>({transform:`translate(${v}px,${n%2?5:0}px)`})),{duration:380});
-      flames(1100);notes([[70,.1,1.1,420]],'sawtooth')}
+      notes([[70,.1,2,420]],'sawtooth')}
     burst(x,y,full?80:40,full?9:7);
-    if(full){await wait(calm?300:1500);await ceremony(i,s)}
-    else{say('Super! Rakett lendas Marsile lähemale.');if(!calm)await wait(1100)}
+    if(full){await wait(calm?300:FLIGHT+250);await ceremony(i,s)}
+    else{say('Super! Rakett lendas Marsile lähemale.');if(!calm)await wait(FLIGHT)}
     if(waiting()&&!visible(target())){show(placed+1,true);if(!calm)await settle()}
   }finally{busy=false}}
 
