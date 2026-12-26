@@ -23,6 +23,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .slot.next{border:3px solid var(--gold);background:#ffd25e40;color:var(--gold);animation:pulse 1s infinite alternate}
 .label{position:absolute;top:calc(var(--y)*var(--u));transform:translateY(-50%);width:calc(225*var(--u));font-size:calc(27*var(--u));font-weight:800;line-height:1;color:var(--gold);text-shadow:0 2px 0 #0006;pointer-events:none}
 .label.l{left:calc(22*var(--u))}.label.r{right:calc(22*var(--u));text-align:right}
+.carrier{position:absolute;left:0;right:0;top:calc(var(--y)*var(--u));transform:translateY(-50%);text-align:center;font-size:calc(21*var(--u));font-weight:800;line-height:1;text-shadow:0 2px 0 #0006;pointer-events:none}
 .pal.hid svg{filter:grayscale(1) brightness(.75);opacity:.6}
 .pal.hid::after{content:"?";position:absolute;right:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--gold);color:var(--ink);font-weight:800;line-height:29px;animation:pulse 1s infinite alternate}
 .pal svg,#rocket svg{animation:bob 3s ease-in-out infinite alternate}
@@ -34,7 +35,7 @@ header{position:fixed;z-index:6;top:0;left:0;right:0;max-width:480px;margin:auto
 h1{font-size:18px;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #count{color:var(--gold);white-space:nowrap}
 #bar{height:8px;border-radius:9px;background:#ffffff2b;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:9px;transition:width .8s}
-#price{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:30px;align-items:end;font-size:15px;color:#d8d3ff;white-space:nowrap}#p2{color:#fff}
+#price{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:30px;align-items:end;font-size:min(15px,3.7vw);color:#d8d3ff;white-space:nowrap}#p2{color:#fff}
 #snd{width:48px;height:48px;border-radius:50%;background:#15123be8;flex:none}#snd svg{width:26px;vertical-align:middle}
 #snd[aria-pressed=false] .w{display:none}#snd[aria-pressed=true] .x{display:none}
 #say{position:fixed;z-index:7;left:16px;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#fff;color:var(--ink);border-radius:20px;padding:12px 18px;font-size:18px;text-align:center;box-shadow:0 5px 0 #0004;opacity:0;transform:translateY(14px) scale(.9);transition:.2s;pointer-events:none}
@@ -152,12 +153,13 @@ function build(){
   planet(195,H-30,480,'<svg viewBox="-100 -100 200 200"><circle r="100" fill="#2b7fd0"/><path d="M-80-60Q-50-95-22-84T-28-48Q-40-20-62-28T-80-60ZM30-90Q70-80 84-46T56-34Q44-60 28-66ZM-10-34Q14-44 18-20T-4-6Z" fill="#4fb873"/>'+eyes(0,-50,.62)+'</svg>','Maa','Kodu, kallis kodu! Siit algab sinu reis Marsile.',[[260,0],[330,.12],[390,.24,.3]]);
   const m=30.5;if(total>m)planet(72,Y(m)-74,104,'<svg viewBox="-50 -50 100 100"><circle r="50" fill="#e9e6da"/><g fill="#c9c4b2"><circle cx="-26" cy="-22" r="9"/><circle cx="27" cy="-27" r="6"/><circle cx="29" cy="20" r="10"/><circle cx="-20" cy="31" r="6"/></g>'+eyes(0,-2,.8)+'</svg>','Kuu','Minu peal oled sa kuus korda kergem kui Maal. Hüppa!',[[520,0,.2,780],[520,.25,.25,1040]]);
   for(const[k,t]of Object.entries(stops)){if(+k>total)continue;const e=document.createElement('div');e.className='label '+(X(+k)>195?'l':'r');e.style.setProperty('--y',Y(+k));e.textContent=t.replace('SÜVA-KOSMOS','SÜVAKOSMOS');$('stage').append(e)}
+  const car=document.createElement('div');car.className='carrier';car.style.setProperty('--y',H-213);car.textContent='SpaceX-i lend Marsile';$('stage').append(car);
   for(const p of pals){if(p.i>total)continue;p.el=add('pal'+(found.has(p.k)?'':' hid'),p.x,Y(p.i),92,`<svg viewBox="-50 -50 100 100">${p.v}</svg>`,p.n,b=>{
     const fresh=!found.has(p.k);jump(b,p.a,900);notes(p.s);burst(...mid(b),fresh?34:12,5);
     if(fresh){found.add(p.k);store.set(key+'-pals',[...found].join());b.classList.remove('hid');if(found.size===pals.length){notes([[523,.5],[659,.62],[784,.74],[1047,.86,.5]]);burst(vw/2,vh/2,90,9)}tray()}
     say(fresh&&found.size===pals.length?'Hurraa! Leidsid üles kõik kosmosesõbrad!':p.t)})}
   for(let i=1;i<=total;i++){const s=add('slot',X(i),Y(i),52,'','',(b,e)=>tap(i,e));s.id='slot'+i;s.style.setProperty('--r',((i*47)%25-12)+'deg')}
-  const r=add('',195,H-306,70,rocketArt,'Rakett',b=>{jump(b,[{transform:'none'},{transform:'translateY(5px)'},{transform:'translateY(-70px) rotate(12deg)'},{transform:'translateY(-40px) rotate(-190deg)'},{transform:'rotate(-360deg)'}],1300);notes([[120,0,.9,700]],'sawtooth');const[x,y]=mid(b);burst(x,y+30,18,4);say(['Viis, neli, kolm, kaks, üks… start!','Vuhuu! Mootorid töötavad!','Kapten '+name+', rakett on valmis!'][Math.floor(Math.random()*3)])});r.id='rocket';
+  const r=add('',195,H-306,70,rocketArt,'Rakett',b=>{jump(b,[{transform:'none'},{transform:'translateY(5px)'},{transform:'translateY(-70px) rotate(12deg)'},{transform:'translateY(-40px) rotate(-190deg)'},{transform:'rotate(-360deg)'}],1300);notes([[120,0,.9,700]],'sawtooth');const[x,y]=mid(b);burst(x,y+30,18,4);say(['Viis, neli, kolm, kaks, üks… start!','Vuhuu! Lendame SpaceX-iga Marsile!','Kapten '+name+', rakett on valmis!'][Math.floor(Math.random()*3)])});r.id='rocket';
   $('sky').onclick=e=>{burst(e.clientX,e.clientY,7,2.500,.03);notes([[600+Math.random()*700,0,.12]])};
 }
 function paint(){for(let i=1;i<=total;i++){const s=$('slot'+i),on=i<=placed,nx=i===placed+1&&i<=dates.length;s.className='at slot'+(on?' on':nx?' next':'');s.innerHTML=on?art(i):i;s.setAttribute('aria-label','Kleeps '+i+(on?', kleebitud':nx?', kleebi siia':''))}
@@ -167,11 +169,11 @@ function paint(){for(let i=1;i<=total;i++){const s=$('slot'+i),on=i<=placed,nx=i
 function tray(){const w=dates.length-placed;const pk=$('peek');pk.classList.toggle('has',!!w);pk.disabled=!w;pk.setAttribute('aria-label',w?'Kleebi uus kleeps':'Kosmosesõber');
   $('peek').innerHTML=w?art(placed+1):`<svg viewBox="-26 -26 52 52"><use href="#s${placed>=total?1:2}" x="-26" y="-26" width="52" height="52"/></svg>`;
   $('msg').textContent=placed>=total?'Tahvel on täis! Marss ootab!':w>1?`Sul on ${w} uut kleepsu!`:w?'Sul on 1 uus kleeps!':found.size<pals.length?'Otsi üles kosmosesõbrad!':'Kõik sõbrad on leitud!';
-  $('sub').textContent=w?'Lohista kleeps helendavasse ringi!':found.size<pals.length?`Leitud ${found.size} / ${pals.length}. Liigu üles Marsi poole.`:placed<total?'Uue aktsiaga saad uue kleepsu.':''}
+  $('sub').textContent=w?'Lohista kleeps helendavasse ringi!':found.size<pals.length?`Leitud ${found.size} / ${pals.length}. Liigu üles Marsi poole.`:placed<total?'Uue SpaceX-i aktsiaga saad uue kleepsu.':''}
 function tap(i,e){
   if(i===placed+1&&i<=dates.length)return e.detail?hint(true):stick();
   const s=$('slot'+i);
-  if(i<=placed){jump(s,SPIN,600);notes([[520+i*12,0],[700+i*12,.1]]);burst(...mid(s),10,3);say(`Kleeps ${i}: aktsia lisatud ${dates[i-1].split('-').reverse().join('.')}${paid[i-1]>0?`, ostuhind ${usd(paid[i-1])}`:''}`)}
+  if(i<=placed){jump(s,SPIN,600);notes([[520+i*12,0],[700+i*12,.1]]);burst(...mid(s),10,3);say(`Kleeps ${i}: SpaceX-i aktsia lisatud ${dates[i-1].split('-').reverse().join('.')}${paid[i-1]>0?`, ostuhind ${usd(paid[i-1])}`:''}`)}
   else{jump(s,[{transform:'none'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],300);notes([[220,0,.12]]);say(`Koht number ${i} ootab. Iga uue aktsiaga saad ühe kleepsu!`)}}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function show(i,smooth){const y=Y(i)*$('stage').offsetWidth/390-innerHeight*.45;scrollTo({top:Math.max(0,y),behavior:smooth&&!calm?'smooth':'auto'})}
@@ -182,8 +184,8 @@ const visible=el=>{const y=mid(el)[1];return y>140&&y<innerHeight-160};
 /* celebration card, shown after the sticker has landed */
 async function ceremony(i,s){
   const p=document.createElement('button');p.id='party';
-  const t=i===1?'Sinu esimene aktsia!':i===total?'Sa jõudsid Marsile!':`Aktsia number ${i}!`;
-  const u=i===1?'Nüüd kuulub sulle väike tükk <em>SpaceX-ist.</em>':i===total?'Kogu tahvel on kleepse täis. Vau!':i%10===0?`Juba ${i} kleepsu! Vau!`:'Veel üks samm Marsile lähemale.';
+  const t=i===1?'Sinu esimene <em>SpaceX-i</em> aktsia!':i===total?'Sa jõudsid Marsile!':`Sinu ${i}. <em>SpaceX-i</em> aktsia!`;
+  const u=i===1?'Nüüd kuulub sulle väike tükk sellest kosmosefirmast.':i===total?'Kogu tahvel on kleepse täis. Vau!':i%10===0?`Juba ${i} kleepsu! Vau!`:'Veel üks samm Marsile lähemale.';
   p.innerHTML=`<div class="rays"></div><b>${t}</b><div id="big">${art(i)}</div><span>${u}</span><i>${i===total?'Hurraa!':'Edasi Marsile!'}</i>`;
   const[ax,ay]=mid(s);document.body.append(p);p.focus({preventScroll:true});
   const big=$('big'),[bx,by]=mid(big);
@@ -261,7 +263,7 @@ fetch('progress.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.jso
 const usd=v=>v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'\u00a0')+'\u00a0$';
 function showPrice(){fetch('price.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(p=>{
   if(!(p.price>0))return;
-  $('p1').textContent='1 aktsia = '+usd(p.price);$('p2').textContent='Sinul: '+usd(p.price*dates.length);$('price').hidden=false;
+  $('p1').textContent='SpaceX aktsia '+usd(p.price);$('p2').textContent='Sinul: '+usd(p.price*dates.length);$('price').hidden=false;
   $('price').onclick=()=>{notes([[880,0],[1175,.08,.25]]);burst(...mid($('price')),14,4);say(`SpaceX-i aktsia hind seisuga ${p.date.split('-').reverse().join('.')}. Hind võib tõusta ja langeda.`)}
 }).catch(()=>{})}
 addEventListener('hashchange',()=>location.reload());
