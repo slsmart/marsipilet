@@ -39,6 +39,8 @@ h1{font-size:18px;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;te
 #snd{width:48px;height:48px;border-radius:50%;background:#15123be8;flex:none}#snd svg{width:26px;vertical-align:middle}
 #snd[aria-pressed=false] .w{display:none}#snd[aria-pressed=true] .x{display:none}
 #say{position:fixed;z-index:7;left:16px;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#fff;color:var(--ink);border-radius:20px;padding:12px 18px;font-size:18px;text-align:center;box-shadow:0 5px 0 #0004;opacity:0;transform:translateY(14px) scale(.9);transition:.2s;pointer-events:none}
+#say.point::after{content:"";position:absolute;left:var(--tail);top:calc(100% - 1px);margin-left:-15px;border:15px solid #0000;border-top:19px solid #fff;border-bottom:0}
+#peek.look{border-radius:50%;animation:halo .7s infinite alternate}
 #say.show{opacity:1;transform:none}
 #tray{position:fixed;z-index:6;left:0;right:0;bottom:0;max-width:480px;margin:auto;min-height:calc(96px + env(safe-area-inset-bottom));padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#2b2160;border-radius:26px 26px 0 0;display:flex;align-items:center;gap:12px}
 #peek{width:62px;height:62px;flex:none;border-radius:50%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -58,11 +60,12 @@ h1{font-size:18px;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;te
 #party i{background:var(--gold);color:var(--ink);font-size:20px;font-weight:800;padding:12px 24px;border-radius:18px;box-shadow:0 5px 0 #b98313;animation:pulse .6s infinite alternate}
 .ring{position:fixed;z-index:9;width:60px;height:60px;margin:-30px;border:6px solid var(--gold);border-radius:50%;pointer-events:none}
 @keyframes wiggle{0%,60%,100%{transform:none}70%{transform:rotate(-12deg) scale(1.08)}80%{transform:rotate(12deg) scale(1.08)}90%{transform:rotate(-6deg)}}
+@keyframes halo{from{box-shadow:0 0 0 3px var(--gold)}to{box-shadow:0 0 0 9px var(--gold),0 0 30px 12px #ffd25e99;transform:translateY(-5px)}}
 @keyframes turn{to{transform:rotate(1turn)}}
 @keyframes pulse{to{transform:scale(1.12)}}
 @keyframes bob{from{transform:translateY(-4px) rotate(-3deg)}to{transform:translateY(4px) rotate(3deg)}}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){#peek.look{box-shadow:0 0 0 6px var(--gold)}*,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="s0" viewBox="-26 -26 52 52"><path d="M0-18C8-11 8 0 5 8H-5C-8 0-8-11 0-18Z" fill="#fff"/><path d="M-6-1-12 10l7-3ZM6-1 12 10 5 7Z" fill="#ffd25e"/><circle cy="-5" r="3.6" fill="#2b7fd0"/><path d="M-4 9 0 18 4 9Z" fill="#ff9d2e"/></symbol>
@@ -99,7 +102,8 @@ function notes(list,type='triangle'){ if(!sound)return; try{ac=ac||new (window.A
 $('snd').setAttribute('aria-pressed',sound);
 $('snd').onclick=()=>{sound=!sound;store.set('mars-sound',sound?1:0);$('snd').setAttribute('aria-pressed',sound);notes([[660,0],[880,.1]])};
 let quote=0;
-let sayT; function say(t){$('say').textContent=t;$('say').classList.add('show');clearTimeout(sayT);sayT=setTimeout(()=>$('say').classList.remove('show'),4200)}
+let sayT; function hush(){$('say').classList.remove('show');$('peek').classList.remove('look')}
+function say(t,point){const b=$('say'),k=$('peek');b.textContent=t;b.classList.toggle('point',!!point);k.classList.toggle('look',!!point);b.style.bottom='';if(point){const q=k.getBoundingClientRect();b.style.bottom=innerHeight-q.top+22+'px';b.style.setProperty('--tail',Math.max(30,q.left+q.width/2-b.offsetLeft)+'px')}$('say').classList.add('show');clearTimeout(sayT);sayT=setTimeout(hush,point?5500:4200)}
 const jump=(el,frames,ms=700)=>{if(!calm)el.animate(frames,{duration:ms,easing:'ease-in-out'})};
 const HOP=[{transform:'none'},{transform:'translateY(-22px) rotate(-10deg) scale(1.1)'},{transform:'rotate(8deg)'},{transform:'none'}], SPIN=[{transform:'none'},{transform:'rotate(360deg)'}];
 
@@ -220,17 +224,17 @@ async function stick(from){
   }finally{busy=false}}
 
 /* drag and drop: pull the sticker from the tray into the glowing circle */
-let ghost=null;
+let ghost=null,told=false;
 function clearHint(){if(ghost){ghost.remove();ghost=null}}
 async function hint(asked){
-  if(busy||drag||ghost||!waiting()||document.hidden)return;
+  if(asked)clearHint();if(busy||drag||ghost||!waiting()||document.hidden)return;
   if(!visible(target())){if(!asked)return;show(placed+1,true);await settle();if(busy||drag||ghost)return}
-  if(asked)say('Hoia kleepsu sõrmega ja lohista see helendavasse ringi!');
+  const first=asked||!told;if(first){told=true;say('Siin on sinu kleeps! Hoia seda sõrmega ja lohista helendavasse ringi.',true)}
   if(calm)return;
   const g=ghost=document.createElement('div'),[ax,ay]=mid($('peek')),[bx,by]=mid(target());g.className='ghost';g.innerHTML=art(placed+1);document.body.append(g);
-  g.animate([{...at(ax,ay,'scale(1.2)'),opacity:0},{...at(ax,ay,'scale(1.2)'),opacity:.9,offset:.15},{...at(bx,by,'scale(1)'),opacity:.9,offset:.8},{...at(bx,by,'scale(1)'),opacity:0}],{duration:1900,easing:'ease-in-out'});
-  setTimeout(()=>{if(ghost===g)clearHint()},1900)}
-setInterval(()=>{if(!taught)hint(false)},4500);
+  g.animate([{...at(ax,ay,'scale(1.2)'),opacity:0},{...at(ax,ay,'scale(1.2)'),opacity:.9,offset:.15},{...at(bx,by,'scale(1)'),opacity:.9,offset:.8},{...at(bx,by,'scale(1)'),opacity:0}],{duration:1900,delay:first?1900:0,easing:'ease-in-out'});
+  setTimeout(()=>{if(ghost===g)clearHint()},first?3800:1900)}
+setTimeout(()=>hint(false),1500);setInterval(()=>{if(!taught)hint(false)},6000);
 const pk=$('peek');
 function move(e){
   if(!drag||e.pointerId!==drag.id)return;
@@ -239,7 +243,7 @@ function move(e){
   const[tx,ty]=mid(target()),near=Math.min(Math.hypot(tx-drag.x,ty-drag.y),Math.hypot(tx-e.clientX,ty-e.clientY))<72;
   if(near!==drag.near){drag.near=near;target().classList.toggle('near',near);if(near){notes([[880,0,.1]]);if(navigator.vibrate)navigator.vibrate(12)}}}
 pk.addEventListener('pointerdown',e=>{
-  if(busy||drag||!waiting()||e.button)return;e.preventDefault();clearHint();
+  if(busy||drag||!waiting()||e.button)return;e.preventDefault();clearHint();hush();
   const el=document.createElement('div');el.id='fly';el.innerHTML=art(placed+1);document.body.append(el);
   drag={id:e.pointerId,el,sx:e.clientX,sy:e.clientY,far:0,near:false};try{pk.setPointerCapture(e.pointerId)}catch(_){}
   pk.classList.add('held');move(e);notes([[420,0,.12,640]]);if(!visible(target()))show(placed+1,true)});
