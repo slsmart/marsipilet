@@ -35,7 +35,7 @@ header{position:fixed;z-index:6;top:0;left:0;right:0;max-width:480px;margin:auto
 h1{font-size:18px;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #count{color:var(--gold);white-space:nowrap}
 #bar{height:8px;border-radius:9px;background:#ffffff2b;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:9px;transition:width .8s}
-#price{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:30px;align-items:end;font-size:min(15px,3.7vw);color:#d8d3ff;white-space:nowrap}#p2{color:#fff}
+#price{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:30px;align-items:end;font-size:min(15px,3.7vw);color:#d8d3ff;white-space:nowrap}#p2{color:#fff;transform-origin:right}
 #snd{width:48px;height:48px;border-radius:50%;background:#15123be8;flex:none}#snd svg{width:26px;vertical-align:middle}
 #snd[aria-pressed=false] .w{display:none}#snd[aria-pressed=true] .x{display:none}
 #say{position:fixed;z-index:7;left:16px;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#fff;color:var(--ink);border-radius:20px;padding:12px 18px;font-size:18px;text-align:center;box-shadow:0 5px 0 #0004;opacity:0;transform:translateY(14px) scale(.9);transition:.2s;pointer-events:none}
@@ -98,6 +98,7 @@ function notes(list,type='triangle'){ if(!sound)return; try{ac=ac||new (window.A
   g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)})}catch(e){} }
 $('snd').setAttribute('aria-pressed',sound);
 $('snd').onclick=()=>{sound=!sound;store.set('mars-sound',sound?1:0);$('snd').setAttribute('aria-pressed',sound);notes([[660,0],[880,.1]])};
+let quote=0;
 let sayT; function say(t){$('say').textContent=t;$('say').classList.add('show');clearTimeout(sayT);sayT=setTimeout(()=>$('say').classList.remove('show'),4200)}
 const jump=(el,frames,ms=700)=>{if(!calm)el.animate(frames,{duration:ms,easing:'ease-in-out'})};
 const HOP=[{transform:'none'},{transform:'translateY(-22px) rotate(-10deg) scale(1.1)'},{transform:'rotate(8deg)'},{transform:'none'}], SPIN=[{transform:'none'},{transform:'rotate(360deg)'}];
@@ -157,7 +158,7 @@ function build(){
   for(const p of pals){if(p.i>total)continue;p.el=add('pal'+(found.has(p.k)?'':' hid'),p.x,Y(p.i),92,`<svg viewBox="-50 -50 100 100">${p.v}</svg>`,p.n,b=>{
     const fresh=!found.has(p.k);jump(b,p.a,900);notes(p.s);burst(...mid(b),fresh?34:12,5);
     if(fresh){found.add(p.k);store.set(key+'-pals',[...found].join());b.classList.remove('hid');if(found.size===pals.length){notes([[523,.5],[659,.62],[784,.74],[1047,.86,.5]]);burst(vw/2,vh/2,90,9)}tray()}
-    say(fresh&&found.size===pals.length?'Hurraa! Leidsid üles kõik kosmosesõbrad!':p.t)})}
+    say(fresh&&found.size===pals.length?'Hurraa! Leidsid üles kõik kosmosesõbrad!':p.t+(fresh?` (Sõpru leitud: ${found.size} / ${pals.length})`:''))})}
   for(let i=1;i<=total;i++){const s=add('slot',X(i),Y(i),52,'','',(b,e)=>tap(i,e));s.id='slot'+i;s.style.setProperty('--r',((i*47)%25-12)+'deg')}
   const r=add('',195,H-306,70,rocketArt,'Rakett',b=>{jump(b,[{transform:'none'},{transform:'translateY(5px)'},{transform:'translateY(-70px) rotate(12deg)'},{transform:'translateY(-40px) rotate(-190deg)'},{transform:'rotate(-360deg)'}],1300);notes([[120,0,.9,700]],'sawtooth');const[x,y]=mid(b);burst(x,y+30,18,4);say(['Viis, neli, kolm, kaks, üks… start!','Vuhuu! Lendame SpaceX-iga Marsile!','Kapten '+name+', rakett on valmis!'][Math.floor(Math.random()*3)])});r.id='rocket';
   $('sky').onclick=e=>{burst(e.clientX,e.clientY,7,2.500,.03);notes([[600+Math.random()*700,0,.12]])};
@@ -165,11 +166,12 @@ function build(){
 function paint(){for(let i=1;i<=total;i++){const s=$('slot'+i),on=i<=placed,nx=i===placed+1&&i<=dates.length;s.className='at slot'+(on?' on':nx?' next':'');s.innerHTML=on?art(i):i;s.setAttribute('aria-label','Kleeps '+i+(on?', kleebitud':nx?', kleebi siia':''))}
   $('trail').setAttribute('d',placed>1?pathTo(1,placed):'');
   const r=$('rocket');if(placed){r.style.setProperty('--x',X(placed)+(X(placed)>195?-54:54));r.style.setProperty('--y',Y(placed))}
-  $('count').textContent=`${placed} / ${total}`;document.querySelector('#bar i').style.width=100*placed/total+'%';tray()}
+  $('count').textContent=`${placed} / ${total}`;document.querySelector('#bar i').style.width=100*placed/total+'%';value();tray()}
+function value(){if(!quote)return;const t='Sinul: '+usd(quote*placed),e=$('p2');if(e.textContent&&e.textContent!==t)jump(e,[{transform:'none',color:'#ffd25e'},{transform:'scale(1.35)',color:'#ffd25e'},{transform:'none'}],900);e.textContent=t}
 function tray(){const w=dates.length-placed;const pk=$('peek');pk.classList.toggle('has',!!w);pk.disabled=!w;pk.setAttribute('aria-label',w?'Kleebi uus kleeps':'Kosmosesõber');
   $('peek').innerHTML=w?art(placed+1):`<svg viewBox="-26 -26 52 52"><use href="#s${placed>=total?1:2}" x="-26" y="-26" width="52" height="52"/></svg>`;
-  $('msg').textContent=placed>=total?'Tahvel on täis! Marss ootab!':w>1?`Sul on ${w} uut kleepsu!`:w?'Sul on 1 uus kleeps!':found.size<pals.length?'Otsi üles kosmosesõbrad!':'Kõik sõbrad on leitud!';
-  $('sub').textContent=w?'Lohista kleeps helendavasse ringi!':found.size<pals.length?`Leitud ${found.size} / ${pals.length}. Liigu üles Marsi poole.`:placed<total?'Uue SpaceX-i aktsiaga saad uue kleepsu.':''}
+  $('msg').textContent=placed>=total?'Tahvel on täis! Marss ootab!':w>1?`Sul on ${w} uut kleepsu!`:w?'Sul on 1 uus kleeps!':'Kogu raha järgmise aktsia jaoks!';
+  $('sub').textContent=w?'Lohista kleeps helendavasse ringi!':placed<total?(quote?`SpaceX-i aktsia maksab ${usd(quote)}. Iga aktsia eest saad kleepsu!`:'Iga SpaceX-i aktsia eest saad uue kleepsu!'):''}
 function tap(i,e){
   if(i===placed+1&&i<=dates.length)return e.detail?hint(true):stick();
   const s=$('slot'+i);
@@ -263,7 +265,7 @@ fetch('progress.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.jso
 const usd=v=>v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'\u00a0')+'\u00a0$';
 function showPrice(){fetch('price.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(p=>{
   if(!(p.price>0))return;
-  $('p1').textContent='SpaceX aktsia '+usd(p.price);$('p2').textContent='Sinul: '+usd(p.price*dates.length);$('price').hidden=false;
+  quote=p.price;$('p1').textContent='SpaceX aktsia '+usd(quote);$('price').hidden=false;value();tray();
   $('price').onclick=()=>{notes([[880,0],[1175,.08,.25]]);burst(...mid($('price')),14,4);say(`SpaceX-i aktsia hind seisuga ${p.date.split('-').reverse().join('.')}. Hind võib tõusta ja langeda.`)}
 }).catch(()=>{})}
 addEventListener('hashchange',()=>location.reload());
