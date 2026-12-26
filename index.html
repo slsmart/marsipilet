@@ -40,10 +40,12 @@ h1{font-size:18px;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;te
 #say{position:fixed;z-index:7;left:16px;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:#fff;color:var(--ink);border-radius:20px;padding:12px 18px;font-size:18px;text-align:center;box-shadow:0 5px 0 #0004;opacity:0;transform:translateY(14px) scale(.9);transition:.2s;pointer-events:none}
 #say.show{opacity:1;transform:none}
 #tray{position:fixed;z-index:6;left:0;right:0;bottom:0;max-width:480px;margin:auto;min-height:calc(96px + env(safe-area-inset-bottom));padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#2b2160;border-radius:26px 26px 0 0;display:flex;align-items:center;gap:12px}
-#peek{width:62px;height:62px;flex:none}#peek svg{width:100%;height:100%;overflow:visible}
+#peek{width:62px;height:62px;flex:none;border-radius:50%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#peek.has{width:84px;height:84px;margin-top:-30px;touch-action:none;cursor:grab;filter:drop-shadow(0 5px 4px #0007)}#peek.has svg{pointer-events:none;animation:wiggle 1.6s ease-in-out infinite}#peek.held{opacity:.2}
+.ghost{position:fixed;z-index:9;left:0;top:0;width:62px;height:62px;pointer-events:none;opacity:0}.ghost svg{width:100%}.ghost::after{content:"👆";position:absolute;left:24px;top:32px;font-size:38px}
+.slot.near{background:var(--gold);box-shadow:0 0 0 12px #ffd25e66;animation:none;transform:scale(1.3)}#peek svg{width:100%;height:100%;overflow:visible}
 #txt{flex:1;min-width:0}#msg{display:block;font-size:18px;color:var(--gold);line-height:1.15}#sub{font-size:15px;color:#d8d3ff}
-#go{background:var(--gold);color:var(--ink);font-size:20px;font-weight:800;min-height:54px;padding:0 20px;border-radius:18px;box-shadow:0 5px 0 #b98313}
-#go:active{transform:translateY(4px);box-shadow:0 1px 0 #b98313}[hidden]{display:none!important}
+[hidden]{display:none!important}
 #fly{position:fixed;z-index:12;pointer-events:none;width:62px;height:62px;left:0;top:0}
 #party{position:fixed;inset:0;z-index:10;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#0b0d2aeb;cursor:pointer;width:100%}
 #party .rays{position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(#ffd25e2e 0 12deg,#0000 12deg 24deg);-webkit-mask:radial-gradient(#000,#0000 55%);mask:radial-gradient(#000,#0000 55%);animation:turn 24s linear infinite}
@@ -54,6 +56,7 @@ h1{font-size:18px;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;te
 #party em{font-style:normal;white-space:nowrap}
 #party i{background:var(--gold);color:var(--ink);font-size:20px;font-weight:800;padding:12px 24px;border-radius:18px;box-shadow:0 5px 0 #b98313;animation:pulse .6s infinite alternate}
 .ring{position:fixed;z-index:9;width:60px;height:60px;margin:-30px;border:6px solid var(--gold);border-radius:50%;pointer-events:none}
+@keyframes wiggle{0%,60%,100%{transform:none}70%{transform:rotate(-12deg) scale(1.08)}80%{transform:rotate(12deg) scale(1.08)}90%{transform:rotate(-6deg)}}
 @keyframes turn{to{transform:rotate(1turn)}}
 @keyframes pulse{to{transform:scale(1.12)}}
 @keyframes bob{from{transform:translateY(-4px) rotate(-3deg)}to{transform:translateY(4px) rotate(3deg)}}
@@ -77,7 +80,7 @@ h1{font-size:18px;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;te
 <button id="snd" aria-label="Heli"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9Z" fill="#fff"/><path class="w" d="M16.5 9q2 3 0 6M19.5 6.500q4 5.500 0 11"/><path class="x" d="m17 9 5 6M22 9l-5 6"/></svg></button></header>
 <main id="sky"><div id="stage" style="z-index:2"><svg id="scene" aria-hidden="true"></svg></div></main>
 <div id="say" role="status"></div>
-<div id="tray"><div id="peek" aria-hidden="true"></div><div id="txt"><b id="msg">Laadin…</b><span id="sub"></span></div><button id="go" hidden>Kleebi!</button></div>
+<div id="tray"><button id="peek"></button><div id="txt"><b id="msg">Laadin…</b><span id="sub"></span></div></div>
 <canvas id="fx"></canvas>
 <script>
 const $=i=>document.getElementById(i), q=new URLSearchParams(location.hash.slice(1));
@@ -137,7 +140,7 @@ const pals=[
  {k:'kulgur',n:'Marsikulgur',i:47.17,x:308,t:'Mina olen kulgur. Uurin Marsil kive ja otsin vee jälgi.',a:[{transform:'none'},{transform:'translateX(-40px)'},{transform:'translateX(24px)'},{transform:'none'}],s:[[180,0,.12],[220,.12,.12],[180,.24,.12],[330,.36,.2]],
   v:'<path d="M-30 4h60v14h-60Z" fill="#fff"/><path d="M-12 4V-22" stroke="#c8cbe4" stroke-width="5"/><rect x="-28" y="-40" width="34" height="20" rx="7" fill="#ffd25e"/><g transform="translate(-11 -31)"><circle cx="-7" r="4" fill="#1c1740"/><circle cx="7" r="4" fill="#1c1740"/></g><path d="M10 0 34-12" stroke="#2b7fd0" stroke-width="6"/><g fill="#1c1740" stroke="#c8cbe4" stroke-width="3"><circle cx="-24" cy="26" r="9"/><circle cy="26" r="9"/><circle cx="24" cy="26" r="9"/></g>'}];
 
-function add(cls,x,y,w,html,label,fn){const b=document.createElement('button');b.className='at '+cls;b.style.cssText=`--x:${x};--y:${y};--w:${w}`;b.innerHTML=html;b.setAttribute('aria-label',label);b.onclick=e=>{e.stopPropagation();fn(b)};$('stage').append(b);return b}
+function add(cls,x,y,w,html,label,fn){const b=document.createElement('button');b.className='at '+cls;b.style.cssText=`--x:${x};--y:${y};--w:${w}`;b.innerHTML=html;b.setAttribute('aria-label',label);b.onclick=e=>{e.stopPropagation();fn(b,e)};$('stage').append(b);return b}
 function pathTo(from,to){let p='';for(let i=from;i<=to+.001;i+=.2)p+=(p?'L':'M')+X(i).toFixed(1)+' '+Y(i).toFixed(1);return p}
 function build(){
   H=TOP+BOT+(total-1)*STEP;$('stage').style.height=`calc(${H}*var(--u))`;
@@ -153,7 +156,7 @@ function build(){
     const fresh=!found.has(p.k);jump(b,p.a,900);notes(p.s);burst(...mid(b),fresh?34:12,5);
     if(fresh){found.add(p.k);store.set(key+'-pals',[...found].join());b.classList.remove('hid');if(found.size===pals.length){notes([[523,.5],[659,.62],[784,.74],[1047,.86,.5]]);burst(vw/2,vh/2,90,9)}tray()}
     say(fresh&&found.size===pals.length?'Hurraa! Leidsid üles kõik kosmosesõbrad!':p.t)})}
-  for(let i=1;i<=total;i++){const s=add('slot',X(i),Y(i),52,'','',()=>tap(i));s.id='slot'+i;s.style.setProperty('--r',((i*47)%25-12)+'deg')}
+  for(let i=1;i<=total;i++){const s=add('slot',X(i),Y(i),52,'','',(b,e)=>tap(i,e));s.id='slot'+i;s.style.setProperty('--r',((i*47)%25-12)+'deg')}
   const r=add('',195,H-306,70,rocketArt,'Rakett',b=>{jump(b,[{transform:'none'},{transform:'translateY(5px)'},{transform:'translateY(-70px) rotate(12deg)'},{transform:'translateY(-40px) rotate(-190deg)'},{transform:'rotate(-360deg)'}],1300);notes([[120,0,.9,700]],'sawtooth');const[x,y]=mid(b);burst(x,y+30,18,4);say(['Viis, neli, kolm, kaks, üks… start!','Vuhuu! Mootorid töötavad!','Kapten '+name+', rakett on valmis!'][Math.floor(Math.random()*3)])});r.id='rocket';
   $('sky').onclick=e=>{burst(e.clientX,e.clientY,7,2.500,.03);notes([[600+Math.random()*700,0,.12]])};
 }
@@ -161,61 +164,99 @@ function paint(){for(let i=1;i<=total;i++){const s=$('slot'+i),on=i<=placed,nx=i
   $('trail').setAttribute('d',placed>1?pathTo(1,placed):'');
   const r=$('rocket');if(placed){r.style.setProperty('--x',X(placed)+(X(placed)>195?-54:54));r.style.setProperty('--y',Y(placed))}
   $('count').textContent=`${placed} / ${total}`;document.querySelector('#bar i').style.width=100*placed/total+'%';tray()}
-function tray(){const w=dates.length-placed;$('go').hidden=!w;
+function tray(){const w=dates.length-placed;const pk=$('peek');pk.classList.toggle('has',!!w);pk.disabled=!w;pk.setAttribute('aria-label',w?'Kleebi uus kleeps':'Kosmosesõber');
   $('peek').innerHTML=w?art(placed+1):`<svg viewBox="-26 -26 52 52"><use href="#s${placed>=total?1:2}" x="-26" y="-26" width="52" height="52"/></svg>`;
   $('msg').textContent=placed>=total?'Tahvel on täis! Marss ootab!':w>1?`Sul on ${w} uut kleepsu!`:w?'Sul on 1 uus kleeps!':found.size<pals.length?'Otsi üles kosmosesõbrad!':'Kõik sõbrad on leitud!';
-  $('sub').textContent=w?'Kleebi see oma teekonnale.':found.size<pals.length?`Leitud ${found.size} / ${pals.length}. Liigu üles Marsi poole.`:placed<total?'Uue aktsiaga saad uue kleepsu.':''}
-function tap(i){
-  if(i===placed+1&&i<=dates.length)return stick();
+  $('sub').textContent=w?'Lohista kleeps helendavasse ringi!':found.size<pals.length?`Leitud ${found.size} / ${pals.length}. Liigu üles Marsi poole.`:placed<total?'Uue aktsiaga saad uue kleepsu.':''}
+function tap(i,e){
+  if(i===placed+1&&i<=dates.length)return e.detail?hint(true):stick();
   const s=$('slot'+i);
   if(i<=placed){jump(s,SPIN,600);notes([[520+i*12,0],[700+i*12,.1]]);burst(...mid(s),10,3);say(`Kleeps ${i}: aktsia lisatud ${dates[i-1].split('-').reverse().join('.')}${paid[i-1]>0?`, ostuhind ${usd(paid[i-1])}`:''}`)}
   else{jump(s,[{transform:'none'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],300);notes([[220,0,.12]]);say(`Koht number ${i} ootab. Iga uue aktsiaga saad ühe kleepsu!`)}}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function show(i,smooth){const y=Y(i)*$('stage').offsetWidth/390-innerHeight*.45;scrollTo({top:Math.max(0,y),behavior:smooth&&!calm?'smooth':'auto'})}
-let partied=false;
-async function ceremony(i){
+let partied=false,drag=null,taught=false;
+const waiting=()=>dates.length>placed, target=()=>$('slot'+(placed+1));
+const at=(x,y,z)=>({transform:`translate(${x-31}px,${y-31}px) ${z}`});
+const visible=el=>{const y=mid(el)[1];return y>140&&y<innerHeight-160};
+/* celebration card, shown after the sticker has landed */
+async function ceremony(i,s){
   const p=document.createElement('button');p.id='party';
-  const t=i===1?'Sinu esimene aktsia!':i===total?'Viimane kleeps!':`Aktsia number ${i}!`;
-  const u=i===1?'Nüüd kuulub sulle väike tükk <em>SpaceX-ist.</em>':i===total?'Marss on kohe käes!':i%10===0?`Juba ${i} kleepsu! Vau!`:'Veel üks samm Marsile lähemale.';
-  p.innerHTML=`<div class="rays"></div><b>${t}</b><div id="big">${art(i)}</div><span>${u}</span><i>Puuduta ja kleebi!</i>`;
-  const[ax,ay]=mid($('peek'));document.body.append(p);p.focus({preventScroll:true});$('peek').innerHTML='';
+  const t=i===1?'Sinu esimene aktsia!':i===total?'Sa jõudsid Marsile!':`Aktsia number ${i}!`;
+  const u=i===1?'Nüüd kuulub sulle väike tükk <em>SpaceX-ist.</em>':i===total?'Kogu tahvel on kleepse täis. Vau!':i%10===0?`Juba ${i} kleepsu! Vau!`:'Veel üks samm Marsile lähemale.';
+  p.innerHTML=`<div class="rays"></div><b>${t}</b><div id="big">${art(i)}</div><span>${u}</span><i>${i===total?'Hurraa!':'Edasi Marsile!'}</i>`;
+  const[ax,ay]=mid(s);document.body.append(p);p.focus({preventScroll:true});
   const big=$('big'),[bx,by]=mid(big);
   if(!calm){p.animate([{opacity:0},{opacity:1}],250);
     big.animate([{transform:`translate(${ax-bx}px,${ay-by}px) scale(.25)`},{transform:'translateY(-30px) scale(1.25) rotate(375deg)',offset:.75},{transform:'rotate(360deg)'}],{duration:900,easing:'ease-out'});
     p.querySelector('b').animate([{transform:'scale(0)'},{transform:'scale(0)',offset:.6},{transform:'scale(1.2)',offset:.85},{transform:'none'}],1100)}
   notes([[392,0,.15],[523,.15,.15],[659,.3,.15],[784,.45,.2],[659,.65,.12],[1047,.8,.6]]);
   let open=true;const tapped=new Promise(ok=>p.onclick=e=>{e.stopPropagation();ok()});
-  (async()=>{await wait(700);if(!open)return;rain(110);for(let n=0;n<7&&open;n++){firework(vw*(.12+Math.random()*.76),vh*(.1+Math.random()*.35));await wait(420)}})();
-  await wait(calm?0:900);await Promise.race([tapped,wait(7000)]);open=false;
-  const from=mid(big),w=big.offsetWidth;big.style.visibility='hidden';
+  (async()=>{await wait(600);if(!open)return;rain(i%10===0?170:110);for(let n=0;n<(i===total?16:8)&&open;n++){firework(vw*(.12+Math.random()*.76),vh*(.1+Math.random()*.4));await wait(380)}})();
+  await wait(calm?0:900);await Promise.race([tapped,wait(8000)]);open=false;
   if(calm)p.remove();else p.style.pointerEvents='none',p.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'}),setTimeout(()=>p.remove(),300);
-  return[from[0],from[1],w/62]}
-async function stick(){
-  if(busy||placed>=dates.length)return;busy=true;const i=placed+1,s=$('slot'+i),big=i%10===0||i===total,full=big||!partied;partied=true;
-  try{let from;
-    if(full){from=await ceremony(i);show(i,false)}
-    else{const y0=mid(s)[1];if(y0<140||y0>innerHeight-170){show(i,true);let last=-1;for(let n=0;n<30&&last!==scrollY;n++){last=scrollY;await wait(100)}}from=[...mid($('peek')),1]}
-    if(!calm){const f=document.createElement('div'),[ax,ay,z]=from,[bx,by]=mid(s);f.id='fly';f.innerHTML=art(i);document.body.append(f);$('peek').innerHTML='';notes([[900,0,.6,200]]);
-      const at=(x,y,z)=>({transform:`translate(${x-31}px,${y-31}px) ${z}`});
-      f.animate([at(ax,ay,`scale(${z})`),{...at((ax+bx)/2,Math.min(ay,by)-50,`scale(${Math.max(z,2.2)}) rotate(-20deg)`),offset:.55,easing:'ease-in'},at(bx,by,'scale(.85) rotate(0)')],{duration:750,easing:'ease-out',fill:'forwards'});await wait(750);f.remove()}
+}
+async function settle(){let last=-1;for(let n=0;n<30&&last!==scrollY;n++){last=scrollY;await wait(100)}}
+async function stick(from){
+  if(busy||!waiting())return;busy=true;clearHint();const i=placed+1,s=$('slot'+i),big=i%10===0||i===total,full=big||!partied;partied=true;
+  try{
+    if(!from&&!visible(s)){show(i,true);await settle()}
+    if(!calm){const f=document.createElement('div'),[ax,ay]=from||mid($('peek')),[bx,by]=mid(s),ms=from?300:750;f.id='fly';f.innerHTML=art(i);document.body.append(f);
+      f.animate([at(ax,ay,'scale(1.4)'),{...at((ax+bx)/2,Math.min(ay,by)-(from?18:50),'scale(2.1) rotate(-14deg)'),offset:.55,easing:'ease-in'},at(bx,by,'scale(.85) rotate(0)')],{duration:ms,easing:'ease-out',fill:'forwards'});await wait(ms);f.remove()}
     placed=i;store.set(key,placed);const[x,y]=mid(s);paint();
     notes([[110,0,.3,45],[660,.06],[990,.16,.3]]);if(navigator.vibrate)navigator.vibrate(big?[60,40,60,40,120]:[50,40,30]);
-    if(!calm){jump(s,[{transform:'scale(.7,.7)'},{transform:'scale(1.45)'},{transform:'scale(.9)'},{transform:'scale(1.1)'},{transform:`rotate(${s.style.getPropertyValue('--r')})`}],600);
+    if(!calm){jump(s,[{transform:'scale(.7)'},{transform:'scale(1.45)'},{transform:'scale(.9)'},{transform:'scale(1.1)'},{transform:`rotate(${s.style.getPropertyValue('--r')})`}],600);
       for(let n=0;n<3;n++){const e=document.createElement('div');e.className='ring';e.style.cssText=`left:${x}px;top:${y}px;opacity:0`;document.body.append(e);e.animate([{transform:'scale(.6)',opacity:1},{transform:`scale(${full?6:3.5})`,opacity:0}],{duration:750,delay:n*130,easing:'ease-out'});setTimeout(()=>e.remove(),900+n*130)}
       $('sky').animate([0,-9,8,-6,5,-2,0].map((v,n)=>({transform:`translate(${v}px,${n%2?5:0}px)`})),{duration:380});
       flames(1100);notes([[70,.1,1.1,420]],'sawtooth')}
     burst(x,y,full?80:40,full?9:7);
-    say(i===total?'Sa jõudsid Marsile! Tubli, kapten '+name+'!':i===1?'Start! Sinu rakett asus teele Marsi poole!':big?`Juba ${i} kleepsu! Lendame edasi!`:'Super! Rakett lendas Marsile lähemale.');
-    if(!calm){if(full){rain(big?160:80);for(let n=0;n<(i===total?12:big?7:4);n++){await wait(320);firework(vw*(.1+Math.random()*.8),vh*(.15+Math.random()*.45))}}else await wait(500)}
+    if(full){await wait(calm?300:1500);await ceremony(i,s)}
+    else{say('Super! Rakett lendas Marsile lähemale.');if(!calm)await wait(1100)}
+    if(waiting()&&!visible(target())){show(placed+1,true);if(!calm)await settle()}
   }finally{busy=false}}
-$('go').onclick=stick;
+
+/* drag and drop: pull the sticker from the tray into the glowing circle */
+let ghost=null;
+function clearHint(){if(ghost){ghost.remove();ghost=null}}
+async function hint(asked){
+  if(busy||drag||ghost||!waiting()||document.hidden)return;
+  if(!visible(target())){if(!asked)return;show(placed+1,true);await settle();if(busy||drag||ghost)return}
+  if(asked)say('Hoia kleepsu sõrmega ja lohista see helendavasse ringi!');
+  if(calm)return;
+  const g=ghost=document.createElement('div'),[ax,ay]=mid($('peek')),[bx,by]=mid(target());g.className='ghost';g.innerHTML=art(placed+1);document.body.append(g);
+  g.animate([{...at(ax,ay,'scale(1.2)'),opacity:0},{...at(ax,ay,'scale(1.2)'),opacity:.9,offset:.15},{...at(bx,by,'scale(1)'),opacity:.9,offset:.8},{...at(bx,by,'scale(1)'),opacity:0}],{duration:1900,easing:'ease-in-out'});
+  setTimeout(()=>{if(ghost===g)clearHint()},1900)}
+setInterval(()=>{if(!taught)hint(false)},4500);
+const pk=$('peek');
+function move(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  drag.x=e.clientX;drag.y=e.clientY-(e.pointerType==='touch'?34:0);drag.far=Math.max(drag.far,Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy));
+  drag.el.style.transform=at(drag.x,drag.y,'scale(1.4) rotate(-6deg)').transform;
+  const[tx,ty]=mid(target()),near=Math.min(Math.hypot(tx-drag.x,ty-drag.y),Math.hypot(tx-e.clientX,ty-e.clientY))<72;
+  if(near!==drag.near){drag.near=near;target().classList.toggle('near',near);if(near){notes([[880,0,.1]]);if(navigator.vibrate)navigator.vibrate(12)}}}
+pk.addEventListener('pointerdown',e=>{
+  if(busy||drag||!waiting()||e.button)return;e.preventDefault();clearHint();
+  const el=document.createElement('div');el.id='fly';el.innerHTML=art(placed+1);document.body.append(el);
+  drag={id:e.pointerId,el,sx:e.clientX,sy:e.clientY,far:0,near:false};try{pk.setPointerCapture(e.pointerId)}catch(_){}
+  pk.classList.add('held');move(e);notes([[420,0,.12,640]]);if(!visible(target()))show(placed+1,true)});
+pk.addEventListener('pointermove',move);
+function drop(e){
+  if(!drag||e.pointerId!==drag.id)return;if(e.type==='pointerup')move(e);
+  const d=drag;drag=null;pk.classList.remove('held');target().classList.remove('near');
+  if(d.near&&e.type==='pointerup'){taught=true;d.el.remove();stick([d.x,d.y]);return}
+  const[hx,hy]=mid(pk);notes([[400,0,.2,220]]);
+  if(calm)d.el.remove();else{d.el.animate([at(d.x,d.y,'scale(1.4)'),at(hx,hy,'scale(1.35)')],{duration:300,easing:'ease-in-out',fill:'forwards'});setTimeout(()=>d.el.remove(),300)}
+  if(d.far<12)setTimeout(()=>hint(true),320);else if(e.type==='pointerup')say('Peaaegu! Lase kleeps lahti helendava ringi peal.')}
+pk.addEventListener('pointerup',drop);pk.addEventListener('pointercancel',drop);
+pk.addEventListener('contextmenu',e=>e.preventDefault());
+pk.onclick=e=>{if(!e.detail)stick()}; /* keyboard and screen readers */
 fetch('progress.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   const buys=demo?[{date:'2026-12-24',shares:12,price:156}]:d.kids[id];if(!buys){$('msg').textContent='See pilet pole veel valmis';$('sub').textContent='Skaneeri oma pileti QR-kood uuesti.';return}
   total=d.goalShares;dates=buys.flatMap(p=>Array(p.shares).fill(p.date)).slice(0,total);
   paid=buys.flatMap(p=>Array(p.shares).fill(p.price));placed=Math.max(0,Math.min(+store.get(key)||0,dates.length));found=new Set((store.get(key+'-pals')||'').split(',').filter(k=>pals.some(p=>p.k===k)));
   $('who').textContent=`Kapten ${name}`;build();paint();showPrice();
   if('scrollRestoration'in history)history.scrollRestoration='manual';
-  const go=()=>placed?show(placed,false):scrollTo(0,document.documentElement.scrollHeight);go();requestAnimationFrame(go);
+  const go=()=>dates.length>placed?show(placed+1,false):placed?show(placed,false):scrollTo(0,document.documentElement.scrollHeight);go();requestAnimationFrame(go);
 }).catch(()=>{$('msg').textContent='Missiooni laadimine ebaõnnestus.';$('sub').textContent='Proovi varsti uuesti.'});
 const usd=v=>v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'\u00a0')+'\u00a0$';
 function showPrice(){fetch('price.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(p=>{
