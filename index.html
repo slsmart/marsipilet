@@ -24,6 +24,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .label{position:absolute;top:calc(var(--y)*var(--u));transform:translateY(-50%);width:calc(225*var(--u));font-size:calc(27*var(--u));font-weight:800;line-height:1;color:var(--gold);text-shadow:0 2px 0 #0006;pointer-events:none}
 .label.l{left:calc(22*var(--u))}.label.r{right:calc(22*var(--u));text-align:right}
 .carrier{position:absolute;left:0;right:0;top:calc(var(--y)*var(--u));transform:translateY(-50%);text-align:center;font-size:calc(21*var(--u));font-weight:800;line-height:1;text-shadow:0 2px 0 #0006;pointer-events:none}
+.pal.kulgur{rotate:40.1deg}.pal.kulgur svg{animation:none}.pal.kulgur.hid::after{rotate:-40.1deg}
+.globe{z-index:5;pointer-events:none}
 .pal.hid svg{filter:grayscale(1) brightness(.75);opacity:.6}
 .pal.hid::after{content:"?";position:absolute;right:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--gold);color:var(--ink);font-weight:800;line-height:29px;animation:pulse 1s infinite alternate}
 .pal svg,#rocket svg{animation:bob 3s ease-in-out infinite alternate}
@@ -96,9 +98,13 @@ const art=i=>`<svg viewBox="-26 -26 52 52"><circle r="26" fill="#fff"/><circle r
 
 /* sound */
 let ac, sound=store.get('mars-sound')!=='0';
-function notes(list,type='triangle'){ if(!sound)return; try{ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();
-  list.forEach(([f,at,len=.15,to])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);
-  g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)})}catch(e){} }
+function audio(){if(!sound)return null;try{return ac=ac||new (window.AudioContext||webkitAudioContext)()}catch(e){return null}}
+function play(fn){const c=audio();if(!c)return;if(c.state==='running')return fn(c);const t0=performance.now();c.resume().then(()=>{if(performance.now()-t0<500)fn(c)}).catch(()=>{})}
+/* phones only allow sound to start when a finger lifts, so switch it on right there */
+function unlock(){const c=audio();if(!c||c.state==='running')return;c.resume().catch(()=>{});try{const b=c.createBufferSource();b.buffer=c.createBuffer(1,1,22050);b.connect(c.destination);b.start()}catch(e){}}
+for(const e of['pointerup','touchend','click','keydown'])addEventListener(e,unlock,{capture:true,passive:true});
+function notes(list,type='triangle'){play(c=>list.forEach(([f,at,len=.15,to])=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);
+  g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(c.destination);o.start(t);o.stop(t+len)}))}
 $('snd').setAttribute('aria-pressed',sound);
 $('snd').onclick=()=>{sound=!sound;store.set('mars-sound',sound?1:0);$('snd').setAttribute('aria-pressed',sound);notes([[660,0],[880,.1]])};
 let quote=0;
@@ -143,25 +149,79 @@ const mid=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+
 addEventListener('resize',size);size();if(calm)addEventListener('scroll',()=>sky(0),{passive:true});else requestAnimationFrame(loop);
 
 /* map */
-const TOP=440,BOT=440,STEP=62;let total=50,H,dates=[],paid=[],placed=0,busy=false,found=new Set();
+const TOP=500,BOT=440,STEP=62;let total=50,H,dates=[],paid=[],placed=0,busy=false,found=new Set();
+const MARS=295,RIM=146;
 const X=i=>195+118*Math.cos((i-10.5)*2*Math.PI/(20/3)), Y=i=>H-BOT-(i-1)*STEP;
 const stops={10.5:'START',20.5:'ORBIIT',30.5:'KUUST MÖÖDA',40.5:'SÜVA-KOSMOS'};
 const eyes=(x,y,s,c='#1c1740')=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="eye"><circle cx="-13" r="5" fill="${c}"/><circle cx="13" r="5" fill="${c}"/><circle cx="-11" cy="-2" r="1.700" fill="#fff"/><circle cx="15" cy="-2" r="1.700" fill="#fff"/></g><path d="M-7 9Q0 17 7 9" fill="none" stroke="${c}" stroke-width="3.500" stroke-linecap="round"/></g>`;
 const rocketArt='<svg viewBox="-32 -42 64 84"><path d="M-6 24Q0 48 6 24Z" fill="#ff9d2e"/><path d="M-3 24Q0 38 3 24Z" fill="#fff3c4"/><path d="M-12 4-25 26l14-5ZM12 4 25 26 11 21Z" fill="#e2603a"/><path d="M0-40C18-24 17 6 10 24H-10C-17 6-18-24 0-40Z" fill="#fff"/><path d="M0-40C7-34 11-27 13-20H-13C-11-27-7-34 0-40Z" fill="#e2603a"/><circle cy="-5" r="8.500" fill="#2b7fd0" stroke="#c8cbe4" stroke-width="3"/><path d="M-4-8q2-3 5-2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 const pals=[
- {k:'pall',n:'Õhupall',i:7.17,x:308,t:'Kosmos algab umbes 100 kilomeetri kõrgusel. Nii kõrgele mina ei jõua!',a:HOP,s:[[400,0,.4,800]],
+ {k:'pall',n:'Õhupall',i:7.17,x:308,t:'Kosmos algab umbes 100 kilomeetri kõrgusel. Nii kõrgele mina ei jõua!',
   v:'<path d="M0-40C32-40 32-4 9 14H-9C-32-4-32-40 0-40Z" fill="#ff6b4a"/><path d="M0-40C13-32 12-2 4 14H-4C-12-2-13-32 0-40Z" fill="#ffd25e"/><path d="M-8 14-6 26M8 14 6 26" stroke="#fff" stroke-width="2"/><rect x="-9" y="25" width="18" height="13" rx="4" fill="#a8693a"/>'},
- {k:'sat',n:'Satelliit',i:23.83,x:82,t:'Piiks-piiks! Mina teen Maale tiiru peale umbes pooleteise tunniga.',a:SPIN,s:[[1200,0,.08],[1200,.15,.08],[1600,.3,.12]],
+ {k:'sat',n:'Satelliit',i:23.83,x:82,t:'Piiks-piiks! Mina teen Maale tiiru peale umbes pooleteise tunniga.',
   v:'<use href="#s6" x="-48" y="-48" width="96" height="96"/>'},
- {k:'kass',n:'Kosmosekass',i:27.17,x:308,t:'Mjäu! Kosmoses hõljun ma kergelt nagu sulg.',a:SPIN,s:[[700,0,.18,1000],[1000,.18,.35,500]],
+ {k:'kass',n:'Kosmosekass',i:27.17,x:308,t:'Mjäu! Kosmoses hõljun ma kergelt nagu sulg.',
   v:'<path d="M18 26Q40 30 36 8" stroke="#ff9d2e" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="-18" y="8" width="36" height="30" rx="14" fill="#fff"/><circle cy="20" r="4" fill="#e2603a"/><path d="M-20-18-18-36-6-26ZM20-18 18-36 6-26Z" fill="#ff9d2e"/><circle cy="-10" r="21" fill="#ff9d2e"/><circle cy="-10" r="28" fill="#8fd3f544" stroke="#fff" stroke-width="3"/>'+eyes(0,-13,.65)},
- {k:'ufo',n:'Tulnukas',i:37.17,x:82,t:'Tere, maalane! Ega sul küpsist kaasas ole?',a:[{transform:'none'},{transform:'translateX(-24px) rotate(-14deg)'},{transform:'translateX(34px) rotate(14deg)'},{transform:'none'}],s:[[300,0,.2,900],[900,.2,.2,300],[300,.4,.25,1100]],
-  v:'<use href="#s2" x="-22" y="-42" width="44" height="44"/><path d="M-22 2C-26-46 26-46 22 2Z" fill="#c9f1ff44" stroke="#c9f1ff" stroke-width="2"/><ellipse cy="8" rx="44" ry="14" fill="#a78bea"/><ellipse cy="4" rx="30" ry="6" fill="#c7b3ff"/><g fill="#ffd25e"><circle cx="-28" cy="11" r="4"/><circle cy="16" r="4"/><circle cx="28" cy="11" r="4"/></g>'},
- {k:'komeet',n:'Komeet',i:43.83,x:82,t:'Vuhh! Ma olen jääst ja tolmust nagu suur räpane lumepall.',a:[{transform:'none'},{transform:'translate(90px,50px)'},{transform:'translate(-30px,-20px)'},{transform:'none'}],s:[[1400,0,.5,250]],
+ {k:'ufo',n:'Tulnukas',i:37.17,x:82,t:'Viiuu! Tere, maalane! Ega sul küpsist kaasas ole?',
+  v:'<g class="alien"><use href="#s2" x="-22" y="-42" width="44" height="44"/></g><path d="M-22 2C-26-46 26-46 22 2Z" fill="#c9f1ff44" stroke="#c9f1ff" stroke-width="2"/><ellipse cy="8" rx="44" ry="14" fill="#a78bea"/><ellipse cy="4" rx="30" ry="6" fill="#c7b3ff"/>'+'<circle class="lt" r="4" fill="#ffd25e"/>'.repeat(8)},
+ {k:'komeet',n:'Komeet',i:43.83,x:82,t:'Vuhh! Ma olen jääst ja tolmust nagu suur räpane lumepall.',
   v:'<path d="M-44-34 20-6-4 22ZM-20-44 22-8 2 12Z" fill="#8fd3f5" opacity=".8"/><circle cx="14" cy="12" r="22" fill="#fff"/>'+eyes(15,10,.7)},
- {k:'kulgur',n:'Marsikulgur',i:47.17,x:308,t:'Mina olen kulgur. Uurin Marsil kive ja otsin vee jälgi.',a:[{transform:'none'},{transform:'translateX(-40px)'},{transform:'translateX(24px)'},{transform:'none'}],s:[[180,0,.12],[220,.12,.12],[180,.24,.12],[330,.36,.2]],
+ {k:'kulgur',n:'Marsikulgur',i:47.17,x:195+RIM*Math.sin(.7),y:MARS-RIM*Math.cos(.7),w:70,t:'Vrumm! Mina olen kulgur. Sõidan Marsil ringi ja otsin vee jälgi.',
   v:'<path d="M-30 4h60v14h-60Z" fill="#fff"/><path d="M-12 4V-22" stroke="#c8cbe4" stroke-width="5"/><rect x="-28" y="-40" width="34" height="20" rx="7" fill="#ffd25e"/><g transform="translate(-11 -31)"><circle cx="-7" r="4" fill="#1c1740"/><circle cx="7" r="4" fill="#1c1740"/></g><path d="M10 0 34-12" stroke="#2b7fd0" stroke-width="6"/><g fill="#1c1740" stroke="#c8cbe4" stroke-width="3"><circle cx="-24" cy="26" r="9"/><circle cy="26" r="9"/><circle cx="24" cy="26" r="9"/></g>'}];
 
+const earthArt='<svg viewBox="-100 -100 200 200"><circle r="100" fill="#2b7fd0"/><path d="M-80-60Q-50-95-22-84T-28-48Q-40-20-62-28T-80-60ZM30-90Q70-80 84-46T56-34Q44-60 28-66ZM-10-34Q14-44 18-20T-4-6Z" fill="#4fb873"/>';
+
+/* each space friend has its own trick */
+function mew(at=0,p=1){play(c=>{const t=c.currentTime+at,o=c.createOscillator(),v=c.createOscillator(),vg=c.createGain(),g=c.createGain();
+  o.type='sawtooth';const f=o.frequency;f.setValueAtTime(480*p,t);f.linearRampToValueAtTime(860*p,t+.16);f.linearRampToValueAtTime(800*p,t+.4);f.exponentialRampToValueAtTime(430*p,t+.8);
+  v.frequency.value=7;vg.gain.value=14;v.connect(vg).connect(f);
+  /* moving mouth: "m" closed, "e-a" open, "u" closing */
+  for(const[a,b,z,q,k]of[[500,1100,600,3,1],[1300,2500,1000,5,.8]]){const b1=c.createBiquadFilter(),bg=c.createGain();b1.type='bandpass';b1.Q.value=q;b1.frequency.setValueAtTime(a,t);b1.frequency.linearRampToValueAtTime(b,t+.24);b1.frequency.linearRampToValueAtTime(z,t+.78);bg.gain.value=k;o.connect(b1).connect(bg).connect(g)}
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.1,t+.07);g.gain.linearRampToValueAtTime(.32,t+.22);g.gain.linearRampToValueAtTime(.22,t+.5);g.gain.exponentialRampToValueAtTime(.0008,t+.85);
+  g.connect(c.destination);o.start(t);v.start(t);o.stop(t+.9);v.stop(t+.9)})}
+function whoosh(len,f0,f1,vol=.2,at=0){play(c=>{const t=c.currentTime+at,n=c.createBuffer(1,c.sampleRate*len,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const b=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain();b.buffer=n;q.type='bandpass';q.Q.value=1.2;q.frequency.setValueAtTime(f0,t);q.frequency.exponentialRampToValueAtTime(f1,t+len/2);q.frequency.exponentialRampToValueAtTime(f0,t+len);
+  g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(vol,t+len*.35);g.gain.linearRampToValueAtTime(.001,t+len);b.connect(q).connect(g).connect(c.destination);b.start(t)})}
+/* at(t) gives x, y (map units), angle, scale, layer; every trick starts and ends at the friend's own spot */
+function roam(el,ms,at,puff){if(calm)return;const u=$('stage').offsetWidth/390,k=[];
+  for(let n=0;n<=120;n++){const[x,y,a=0,z=1,l=5]=at(n/120);k.push({translate:`${(x*u).toFixed(2)}px ${(y*u).toFixed(2)}px`,rotate:a.toFixed(2)+'deg',scale:z.toFixed(3),zIndex:Math.round(l)})}
+  el.dataset.go=1;const end=performance.now()+ms;el.animate(k,{duration:ms});setTimeout(()=>delete el.dataset.go,ms);
+  if(puff)(function f(){const left=(end-performance.now())/ms;if(left<=0)return;puff(1-left);requestAnimationFrame(f)})()}
+const T=Math.PI*2, fade=(t,w=.2)=>ease(Math.min(1,Math.min(t,1-t)/w));
+const spark=(x,y,vx,vy,c,s=6,d=.03)=>bits.push({x,y,vx,vy,g:0,life:1,d,a:0,o:1,s,c});
+const trick={
+  /* drifts up on its burner, sways, sinks back */
+  pall(el){whoosh(.9,300,900,.25);whoosh(.7,300,900,.2,1.3);
+    roam(el,5000,t=>{const h=Math.sin(Math.PI*ease(t));return[-26*Math.sin(t*T*1.5)*fade(t),-190*h,7*Math.sin(t*T*1.5+.6)*fade(t),1-.18*h]},
+      t=>{if(t<.4){const[x,y]=mid(el);spark(x+Math.random()*8-4,y+10,Math.random()-.5,-1.500,'#ff9d2e',5,.08)}})},
+  /* two laps around a little Earth, passing behind it and in front */
+  sat(el){for(let n=0;n<8;n++)notes([[1250,n*.6,.07],[1650,n*.6+.12,.07]],'sine');
+    if(!calm){const g=document.createElement('div');g.className='at globe';g.style.cssText=`--x:195;--y:${el.style.getPropertyValue('--y')};--w:96`;g.innerHTML=earthArt+eyes(0,-10,1.300)+'</svg>';$('stage').append(g);
+      g.animate([{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'none',offset:.1},{opacity:1,transform:'none',offset:.9},{opacity:0,transform:'scale(.2)'}],{duration:5200,easing:'ease-in-out',fill:'forwards'});setTimeout(()=>g.remove(),5200)}
+    roam(el,5200,t=>{const a=Math.PI-ease(t)*T*2,d=Math.sin(a);return[113+113*Math.cos(a),46*d,16*Math.sin(a*2)*fade(t),1+.28*d,d<-.02?4:6]})},
+  /* weightless: drifts about in a slow somersault, mewing */
+  kass(el){mew(.05);mew(1.900,1.150);mew(3.600,.9);
+    roam(el,5400,t=>{const e=ease(t);return[-85*(1-Math.cos(e*T))+14*Math.sin(e*T*2),-58*Math.sin(e*T),-360*e,1+.12*Math.sin(Math.PI*e)]})},
+  /* saucer spins up: rim lights race, pilot whirls, craft wobbles like a top */
+  ufo(el){notes(Array.from({length:14},(_,n)=>[n%2?900:420,n*.27,.27,n%2?420:900]),'sine');
+    const ls=el.querySelectorAll('.lt');ls.forEach(l=>l.getAnimations().forEach(a=>a.playbackRate=6));setTimeout(()=>ls.forEach(l=>l.getAnimations().forEach(a=>a.playbackRate=1)),3600);
+    if(!calm){const k=[];for(let n=0;n<=120;n++)k.push({transform:`scaleX(${Math.cos(ease(n/120)*T*6).toFixed(3)})`});el.querySelector('.alien').animate(k,3800)}
+    roam(el,3800,t=>{const w=fade(t,.3),a=ease(t)*T*6;return[34*w+16*w*Math.sin(a/3),-42*w,13*w*Math.sin(a),1+.18*w]},
+      t=>{if(t>.15&&t<.85){const[x,y]=mid(el);spark(x+Math.random()*50-25,y+18,0,2.500,'#8ee06a',4,.05)}})},
+  /* one lap around the whole screen, tail streaming behind */
+  komeet(el){whoosh(4.200,350,1800,.3);const u=$('stage').offsetWidth/390,[hx,hy]=mid(el),top=95,bot=vh-125,cx=vw/2,cy=(top+bot)/2,rx=Math.min(vw/2-34,520),ry=(bot-top)/2-30;
+    const p0=Math.atan2((hy-cy)/ry,(hx-cx)/rx),at=t=>{const a=p0+T*(t-.12*Math.sin(t*T)/T),w=fade(t,.18);return[(cx+rx*Math.cos(a)-hx)*w,(cy+ry*Math.sin(a)-hy)*w]};
+    let last=null;roam(el,4600,t=>{const[x,y]=at(t),[x1,y1]=at(Math.max(0,t-.004)),[x2,y2]=at(Math.min(1,t+.004));let h=Math.atan2(y2-y1,x2-x1)*360/T-42;
+        if(last===null)h=h>90?h-360:h;else while(h<last-180)h+=360;while(last!==null&&h>last+180)h-=360;last=h;const w=fade(t,.16);return[x/u,y/u,h*w+(t<.5?0:360)*(1-w),1]},
+      ()=>{const[x,y]=mid(el);for(let i=0;i<3;i++)spark(x+Math.random()*16-8,y+Math.random()*16-8,Math.random()-.5,Math.random()-.5,['#8fd3f5','#fff','#c9f1ff'][i],7,.022)})},
+  /* drives once around Mars with its wheels on the ground */
+  kulgur(el){notes([[330,0,.1],[440,.12,.12]]);for(let n=0;n<16;n++)notes([[n%2?82:74,.3+n*.4,.42]],'sawtooth');
+    const x0=RIM*Math.sin(.7),y0=-RIM*Math.cos(.7);let a0=.7;
+    roam(el,7000,t=>{const a=.7+T*ease(t);return[RIM*Math.sin(a)-x0,-RIM*Math.cos(a)-y0+0,a*360/T,1]},
+      t=>{const a=.7+T*ease(t),u=$('stage').offsetWidth/390,[x,y]=mid(el),v=Math.sin(Math.PI*t);if(Math.random()<v)spark(x-Math.sin(a)*20*u-Math.cos(a)*22*u,y+Math.cos(a)*20*u-Math.sin(a)*22*u,-Math.cos(a)*1.500+Math.sin(a)*.6,-Math.sin(a)*1.500-Math.cos(a)*.6,['#d98a5f','#b8432a','#f0b48a'][Math.floor(Math.random()*3)],6,.035)})}
+};
+function lights(){document.querySelectorAll('.lt').forEach((l,n)=>{const f=q=>{const a=(n/8+q)*T,d=Math.sin(a);return{transform:`translate(${(39*Math.cos(a)).toFixed(1)}px,${(9+6*d).toFixed(1)}px)`,opacity:d>-.1?1:0}};
+  if(calm)Object.assign(l.style,f(0));else l.animate(Array.from({length:33},(_,i)=>f(i/32)),{duration:4000,iterations:Infinity})})}
 function add(cls,x,y,w,html,label,fn){const b=document.createElement('button');b.className='at '+cls;b.style.cssText=`--x:${x};--y:${y};--w:${w}`;b.innerHTML=html;b.setAttribute('aria-label',label);b.onclick=e=>{e.stopPropagation();fn(b,e)};$('stage').append(b);return b}
 function pathTo(from,to){let p='';for(let i=from;i<=to+.001;i+=.2)p+=(p?'L':'M')+X(i).toFixed(1)+' '+Y(i).toFixed(1);return p}
 function build(){
@@ -169,16 +229,17 @@ function build(){
   const sv=$('scene');sv.setAttribute('viewBox',`0 0 390 ${H}`);
   const cloud=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity=".85"><circle cx="-24" r="16"/><circle cy="-10" r="22"/><circle cx="25" r="17"/><rect x="-40" y="0" width="82" height="17" rx="8"/></g>`;
   sv.innerHTML=cloud(330,H-360,.8)+cloud(40,H-585,.7)+cloud(350,H-660,.6)+`<path d="${pathTo(1,total)}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 12"/><path id="trail" fill="none" stroke="#ffd25e" stroke-width="5" stroke-linecap="round"/>`;
-  const planet=(x,y,w,html,label,text,s)=>add('',x,y,w,html,label,b=>{jump(b.firstChild,HOP);notes(s);burst(...mid(b),12,5);say(text)});
-  planet(195,235,250,'<svg viewBox="-100 -100 200 200"><circle r="100" fill="#e2603a"/><g fill="#b8432a"><circle cx="-58" cy="-38" r="17"/><circle cx="44" cy="-62" r="12"/><circle cx="62" cy="28" r="20"/><circle cx="-38" cy="62" r="13"/><circle cx="12" cy="78" r="7"/></g><path d="M-30-94Q0-80 30-94Q0-106-30-94Z" fill="#fff"/>'+eyes(0,-4,1.700)+'</svg>','Marss','Tere, ma olen Marss! Minu päev on umbes 40 minutit pikem kui Maa päev.',[[330,0],[440,.12],[550,.24,.3]]);
-  planet(195,H-30,480,'<svg viewBox="-100 -100 200 200"><circle r="100" fill="#2b7fd0"/><path d="M-80-60Q-50-95-22-84T-28-48Q-40-20-62-28T-80-60ZM30-90Q70-80 84-46T56-34Q44-60 28-66ZM-10-34Q14-44 18-20T-4-6Z" fill="#4fb873"/>'+eyes(0,-50,.62)+'</svg>','Maa','Kodu, kallis kodu! Siit algab sinu reis Marsile.',[[260,0],[330,.12],[390,.24,.3]]);
+  const planet=(x,y,w,html,label,text,s)=>add('',x,y,w,html,label,b=>{jump(b.firstChild,HOP);if(label==='Marss'){const k=document.querySelector('.kulgur');if(k&&!k.dataset.go)jump(k,HOP)}notes(s);burst(...mid(b),12,5);say(text)});
+  planet(195,MARS,250,'<svg viewBox="-100 -100 200 200"><circle r="100" fill="#e2603a"/><g fill="#b8432a"><circle cx="-58" cy="-38" r="17"/><circle cx="44" cy="-62" r="12"/><circle cx="62" cy="28" r="20"/><circle cx="-38" cy="62" r="13"/><circle cx="12" cy="78" r="7"/></g><path d="M-30-94Q0-80 30-94Q0-106-30-94Z" fill="#fff"/>'+eyes(0,-4,1.700)+'</svg>','Marss','Tere, ma olen Marss! Minu päev on umbes 40 minutit pikem kui Maa päev.',[[330,0],[440,.12],[550,.24,.3]]);
+  planet(195,H-30,480,earthArt+eyes(0,-50,.62)+'</svg>','Maa','Kodu, kallis kodu! Siit algab sinu reis Marsile.',[[260,0],[330,.12],[390,.24,.3]]);
   const m=30.5;if(total>m)planet(72,Y(m)-74,104,'<svg viewBox="-50 -50 100 100"><circle r="50" fill="#e9e6da"/><g fill="#c9c4b2"><circle cx="-26" cy="-22" r="9"/><circle cx="27" cy="-27" r="6"/><circle cx="29" cy="20" r="10"/><circle cx="-20" cy="31" r="6"/></g>'+eyes(0,-2,.8)+'</svg>','Kuu','Minu peal oled sa kuus korda kergem kui Maal. Hüppa!',[[520,0,.2,780],[520,.25,.25,1040]]);
   for(const[k,t]of Object.entries(stops)){if(+k>total)continue;const e=document.createElement('div');e.className='label '+(X(+k)>195?'l':'r');e.style.setProperty('--y',Y(+k));e.textContent=t.replace('SÜVA-KOSMOS','SÜVAKOSMOS');$('stage').append(e)}
   const car=document.createElement('div');car.className='carrier';car.style.setProperty('--y',H-213);car.textContent='SpaceX-i lend Marsile';$('stage').append(car);
-  for(const p of pals){if(p.i>total)continue;p.el=add('pal'+(found.has(p.k)?'':' hid'),p.x,Y(p.i),92,`<svg viewBox="-50 -50 100 100">${p.v}</svg>`,p.n,b=>{
-    const fresh=!found.has(p.k);jump(b,p.a,900);notes(p.s);burst(...mid(b),fresh?34:12,5);
+  for(const p of pals){if(p.i>total)continue;p.el=add('pal '+p.k+(found.has(p.k)?'':' hid'),p.x,p.y||Y(p.i),p.w||92,`<svg viewBox="-50 -50 100 100">${p.v}</svg>`,p.n,b=>{
+    const fresh=!found.has(p.k);burst(...mid(b),fresh?34:10,5);if(!b.dataset.go)trick[p.k](b);
     if(fresh){found.add(p.k);store.set(key+'-pals',[...found].join());b.classList.remove('hid');if(found.size===pals.length){notes([[523,.5],[659,.62],[784,.74],[1047,.86,.5]]);burst(vw/2,vh/2,90,9)}tray()}
     say(fresh&&found.size===pals.length?'Hurraa! Leidsid üles kõik kosmosesõbrad!':p.t+(fresh?` (Sõpru leitud: ${found.size} / ${pals.length})`:''))})}
+  lights();
   for(let i=1;i<=total;i++){const s=add('slot',X(i),Y(i),52,'','',(b,e)=>tap(i,e));s.id='slot'+i;s.style.setProperty('--r',((i*47)%25-12)+'deg')}
   const r=add('',195,H-306,70,rocketArt,'Rakett',b=>{if(busy||b.getAnimations().length)return;loopRocket();notes([[120,0,1.9,600]],'sawtooth');say(['Viis, neli, kolm, kaks, üks… start!','Vuhuu! Lendame SpaceX-iga Marsile!','Reisija '+name+', rakett on valmis!'][Math.floor(Math.random()*3)])});r.id='rocket';
   $('sky').onclick=e=>{burst(e.clientX,e.clientY,7,2.500,.03);notes([[600+Math.random()*700,0,.12]])};
