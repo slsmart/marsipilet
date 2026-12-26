@@ -1,0 +1,27 @@
+name: Update share price
+on:
+  schedule:
+    - cron: "17 22 * * 1-5"  # after the US market closes
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: price
+jobs:
+  price:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/update_price.py
+      - name: Publish if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add price.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update share price"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
