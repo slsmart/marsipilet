@@ -1,10 +1,10 @@
 {
   "goalShares": 50,
   "kids": {
-    "aaf93d": [],
-    "4cb47f": [],
-    "e66933": [],
-    "f72de7": [],
-    "eaa4bc": []
+    "aaf93d": [{"date": "2026-12-24", "shares": 1, "price": 156}],
+    "4cb47f": [{"date": "2026-12-24", "shares": 1, "price": 156}],
+    "e66933": [{"date": "2026-12-24", "shares": 1, "price": 156}],
+    "f72de7": [{"date": "2026-12-24", "shares": 1, "price": 156}],
+    "eaa4bc": [{"date": "2026-12-24", "shares": 1, "price": 156}]
   }
 }

@@ -105,7 +105,7 @@ const mid=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+
 addEventListener('resize',size);size();if(calm)addEventListener('scroll',()=>sky(0),{passive:true});else requestAnimationFrame(loop);
 
 /* map */
-const TOP=440,BOT=440,STEP=62;let total=50,H,dates=[],placed=0,busy=false,found=new Set();
+const TOP=440,BOT=440,STEP=62;let total=50,H,dates=[],paid=[],placed=0,busy=false,found=new Set();
 const X=i=>195+118*Math.cos((i-10.5)*2*Math.PI/(20/3)), Y=i=>H-BOT-(i-1)*STEP;
 const stops={10.5:'START',20.5:'ORBIIT',30.5:'KUUST MÖÖDA',40.5:'SÜVA-KOSMOS'};
 const eyes=(x,y,s,c='#1c1740')=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="eye"><circle cx="-13" r="5" fill="${c}"/><circle cx="13" r="5" fill="${c}"/><circle cx="-11" cy="-2" r="1.700" fill="#fff"/><circle cx="15" cy="-2" r="1.700" fill="#fff"/></g><path d="M-7 9Q0 17 7 9" fill="none" stroke="${c}" stroke-width="3.500" stroke-linecap="round"/></g>`;
@@ -155,7 +155,7 @@ function tray(){const w=dates.length-placed;$('go').hidden=!w;
 function tap(i){
   if(i===placed+1&&i<=dates.length)return stick();
   const s=$('slot'+i);
-  if(i<=placed){jump(s,SPIN,600);notes([[520+i*12,0],[700+i*12,.1]]);burst(...mid(s),10,3);say(`Kleeps ${i}: aktsia lisatud ${dates[i-1].split('-').reverse().join('.')}`)}
+  if(i<=placed){jump(s,SPIN,600);notes([[520+i*12,0],[700+i*12,.1]]);burst(...mid(s),10,3);say(`Kleeps ${i}: aktsia lisatud ${dates[i-1].split('-').reverse().join('.')}${paid[i-1]>0?`, ostuhind ${usd(paid[i-1])}`:''}`)}
   else{jump(s,[{transform:'none'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],300);notes([[220,0,.12]]);say(`Koht number ${i} ootab. Iga uue aktsiaga saad ühe kleepsu!`)}}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function show(i,smooth){const y=Y(i)*$('stage').offsetWidth/390-innerHeight*.45;scrollTo({top:Math.max(0,y),behavior:smooth&&!calm?'smooth':'auto'})}
@@ -173,13 +173,14 @@ $('go').onclick=stick;
 fetch('progress.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   const buys=d.kids[id];if(!buys){$('msg').textContent='See pilet pole veel valmis';$('sub').textContent='Skaneeri oma pileti QR-kood uuesti.';return}
   total=d.goalShares;dates=buys.flatMap(p=>Array(p.shares).fill(p.date)).slice(0,total);
-  placed=Math.max(0,Math.min(+store.get(key)||0,dates.length));found=new Set((store.get(key+'-pals')||'').split(',').filter(k=>pals.some(p=>p.k===k)));
+  paid=buys.flatMap(p=>Array(p.shares).fill(p.price));placed=Math.max(0,Math.min(+store.get(key)||0,dates.length));found=new Set((store.get(key+'-pals')||'').split(',').filter(k=>pals.some(p=>p.k===k)));
   $('who').textContent=`Kapten ${name}`;build();paint();showPrice();
   if('scrollRestoration'in history)history.scrollRestoration='manual';
   const go=()=>placed?show(placed,false):scrollTo(0,document.documentElement.scrollHeight);go();requestAnimationFrame(go);
 }).catch(()=>{$('msg').textContent='Missiooni laadimine ebaõnnestus.';$('sub').textContent='Proovi varsti uuesti.'});
+const usd=v=>v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'\u00a0')+'\u00a0$';
 function showPrice(){fetch('price.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(p=>{
-  if(!(p.price>0))return;const usd=v=>v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'\u00a0')+'\u00a0$';
+  if(!(p.price>0))return;
   $('p1').textContent='1 aktsia = '+usd(p.price);$('p2').textContent='Sinul: '+usd(p.price*dates.length);$('price').hidden=false;
   $('price').onclick=()=>{notes([[880,0],[1175,.08,.25]]);burst(...mid($('price')),14,4);say(`SpaceX-i aktsia hind seisuga ${p.date.split('-').reverse().join('.')}. Hind võib tõusta ja langeda.`)}
 }).catch(()=>{})}
