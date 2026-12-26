@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Mission to Mars</title>
+<html lang="et"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Missioon Marsile</title>
 <style>
 body{margin:0;background:#141a3d;color:#fff;font-family:"Avenir Next",Verdana,sans-serif;text-align:center;padding:16px 12px 150px}
 h1{margin:4px 0;font-size:28px;letter-spacing:1px}p{margin:6px;color:#c7ccee}
@@ -15,13 +15,13 @@ h1{margin:4px 0;font-size:28px;letter-spacing:1px}p{margin:6px;color:#c7ccee}
 @keyframes glow{to{box-shadow:0 0 16px #ffd166}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<h1>MISSION TO MARS</h1><p id="who"></p><p id="count"></p>
+<h1>MISSIOON MARSILE</h1><p id="who"></p><p id="count"></p>
 <div id="board"></div><p id="info"></p>
-<div id="tray"><b id="msg">Loading…</b><span id="sub"></span></div>
+<div id="tray"><b id="msg">Laadin…</b><span id="sub"></span></div>
 <script>
 const q=new URLSearchParams(location.hash.slice(1)), id=q.get('k')||'kid1', name=(q.get('n')||'Astronaut').slice(0,30), key='mars-'+id;
 const $=i=>document.getElementById(i), colors=['#e4572e','#2f80c9','#57b26b','#7b4fc9','#c98700'];
-const miles={1:'EARTH',11:'LIFT-OFF',21:'ORBIT',31:'PAST THE MOON',41:'DEEP SPACE'};
+const miles={1:'MAA',11:'START',21:'ORBIIT',31:'KUUST MÖÖDA',41:'SÜVAKOSMOS'};
 let data, dates=[], placed=0;
 const save=()=>{try{localStorage.setItem(key,placed)}catch(e){}};
 function draw(){
@@ -29,26 +29,26 @@ function draw(){
   for(let i=1;i<=total;i++){
     if(miles[i]) b.insertAdjacentHTML('beforeend',`<div class="mile">${miles[i]}</div>`);
     const s=document.createElement('button'), on=i<=placed, next=i===placed+1&&i<=dates.length;
-    s.className='slot'+(on?' on':next?' next':''); s.textContent=on?'🚀':i; s.setAttribute('aria-label','Sticker '+i);
-    if(on){s.style.background=colors[Math.floor((i-1)/10)%5]; s.onclick=()=>$('info').textContent=`Sticker ${i}: share added ${dates[i-1]}`;}
+    s.className='slot'+(on?' on':next?' next':''); s.textContent=on?'🚀':i; s.setAttribute('aria-label','Kleeps '+i);
+    if(on){s.style.background=colors[Math.floor((i-1)/10)%5]; s.onclick=()=>$('info').textContent=`Kleeps ${i}: aktsia lisatud ${dates[i-1].split('-').reverse().join('.')}`;}
     if(next) s.onclick=()=>{placed++;save();draw()};
     b.append(s);
   }
-  b.insertAdjacentHTML('beforeend','<div class="mile">🔴 MARS</div>');
+  b.insertAdjacentHTML('beforeend','<div class="mile">🔴 MARSS</div>');
   const waiting=dates.length-placed;
-  $('count').textContent=`${placed} of ${total} stickers on your board`;
-  $('msg').textContent=placed>=total?'You filled the board. Mars is your goal!':waiting?`You have ${waiting} new sticker${waiting>1?'s':''}!`:'No new stickers yet';
-  $('sub').textContent=waiting?'Tap the glowing circle to stick it on.':placed<total?'Come back after your next share is added.':'';
+  $('count').textContent=`Sinu tahvlil on ${placed} kleepsu ${total}-st`;
+  $('msg').textContent=placed>=total?'Tahvel on täis! Marss ootab!':waiting?(waiting>1?`Sul on ${waiting} uut kleepsu!`:'Sul on 1 uus kleeps!'):'Uusi kleepse veel pole';
+  $('sub').textContent=waiting?'Kleepimiseks puuduta helendavat ringi.':placed<total?'Tule tagasi, kui oled saanud uue aktsia.':'';
 }
 function load(){
   fetch('progress.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
-    const buys=d.kids[id]; if(!buys){$('msg').textContent='This ticket is not set up yet';return}
+    const buys=d.kids[id]; if(!buys){$('msg').textContent='See pilet pole veel valmis';return}
     data=d; dates=buys.flatMap(p=>Array(p.shares).fill(p.date)).slice(0,d.goalShares);
     let saved=0; try{saved=+localStorage.getItem(key)||0}catch(e){}
     placed=Math.min(saved,dates.length);
-    $('who').textContent=`Astronaut ${name} · Mars ticket goal for 2056`;
+    $('who').textContent=`Astronaut ${name} · Marsi pileti eesmärk aastaks 2056`;
     draw();
-  }).catch(()=>$('msg').textContent='Could not load your mission. Try again soon.');
+  }).catch(()=>$('msg').textContent='Missiooni laadimine ebaõnnestus. Proovi varsti uuesti.');
 }
 addEventListener('hashchange',()=>location.reload()); load();
 </script></html>
