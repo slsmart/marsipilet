@@ -92,7 +92,9 @@ h1{font-size:18px;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;te
 const $=i=>document.getElementById(i), q=new URLSearchParams(location.hash.slice(1));
 const id=q.get('k')||'', name=(q.get('n')||'Astronaut').slice(0,30), key='mars-'+id;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const demo=id==='demo';const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){if(demo)return;try{localStorage.setItem(k,v)}catch(e){}}};
+const full50=id==='demo50',demo=full50||id==='demo';
+/* demo50: 50 stickers, money in assumed 2056 dollars (the family's guess for a ticket, not a forecast) */
+const TICKET2056=200000;const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){if(demo)return;try{localStorage.setItem(k,v)}catch(e){}}};
 const colors=['#e2603a','#2b7fd0','#2f9e6b','#8a52cf','#d6457f'], confetti=['#ffd25e','#ff6b4a','#8fd3f5','#8ee06a','#fff'];
 const art=i=>`<svg viewBox="-26 -26 52 52"><circle r="26" fill="#fff"/><circle r="22.500" fill="${colors[(i-1+Math.floor((i-1)/10))%5]}"/><use href="#s${(i-1)%10}" x="-20" y="-20" width="40" height="40"/></svg>`;
 
@@ -268,7 +270,7 @@ const visible=el=>{const y=mid(el)[1];return y>140&&y<innerHeight-160};
 async function ceremony(i,s){
   const p=document.createElement('button');p.id='party';
   const t=i===1?'Sinu esimene <em>SpaceX-i</em> aktsia!':i===total?'Sa jõudsid Marsile!':`Sinu ${i}. <em>SpaceX-i</em> aktsia!`;
-  const u=i===1?'Nüüd kuulub sulle väike tükk sellest kosmosefirmast.':i===total?'Kogu tahvel on kleepse täis. Vau!':i%10===0?`Juba ${i} kleepsu! Vau!`:'Veel üks samm Marsile lähemale.';
+  const u=i===1?'Nüüd kuulub sulle väike tükk sellest kosmosefirmast.':i===total?full50?`Sul on koos <em>${usd(TICKET2056)}</em> ja pilet Marsile!`:'Kogu tahvel on kleepse täis. Vau!':i%10===0?`Juba ${i} kleepsu! Vau!`:'Veel üks samm Marsile lähemale.';
   p.innerHTML=`<div class="rays"></div><b>${t}</b><div id="big">${art(i)}</div><span>${u}</span><i>${i===total?'Hurraa!':'Edasi Marsile!'}</i>`;
   const[ax,ay]=mid(s);document.body.append(p);p.focus({preventScroll:true});
   const big=$('big'),[bx,by]=mid(big);
@@ -336,18 +338,18 @@ pk.addEventListener('pointerup',drop);pk.addEventListener('pointercancel',drop);
 pk.addEventListener('contextmenu',e=>e.preventDefault());
 pk.onclick=e=>{if(!e.detail)stick()}; /* keyboard and screen readers */
 fetch('progress.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
-  const buys=demo?[{date:'2026-12-24',shares:12,price:156}]:d.kids[id];if(!buys){$('msg').textContent='See pilet pole veel valmis';$('sub').textContent='Skaneeri oma pileti QR-kood uuesti.';return}
+  const buys=demo?[{date:'2026-12-24',shares:full50?d.goalShares:12,price:156}]:d.kids[id];if(!buys){$('msg').textContent='See pilet pole veel valmis';$('sub').textContent='Skaneeri oma pileti QR-kood uuesti.';return}
   total=d.goalShares;dates=buys.flatMap(p=>Array(p.shares).fill(p.date)).slice(0,total);
   paid=buys.flatMap(p=>Array(p.shares).fill(p.price));placed=Math.max(0,Math.min(+store.get(key)||0,dates.length));found=new Set((store.get(key+'-pals')||'').split(',').filter(k=>pals.some(p=>p.k===k)));
   $('who').textContent=`Reisija ${name}`;build();paint();showPrice();
   if('scrollRestoration'in history)history.scrollRestoration='manual';
   const go=()=>dates.length>placed?show(placed+1,false):placed?show(placed,false):scrollTo(0,document.documentElement.scrollHeight);go();requestAnimationFrame(go);
 }).catch(()=>{$('msg').textContent='Missiooni laadimine ebaõnnestus.';$('sub').textContent='Proovi varsti uuesti.'});
-const usd=v=>v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'\u00a0')+'\u00a0$';
+const usd=v=>v.toFixed(full50&&v>=1000||full50&&!v?0:2).replace('.',',').replace(/\B(?=(\d{3})+(?:,|$))/g,'\u00a0')+'\u00a0$';
 function showPrice(){fetch('price.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(p=>{
   if(!(p.price>0))return;
-  quote=p.price;$('p1').textContent='SpaceX aktsia '+usd(quote);$('price').hidden=false;value();tray();
-  $('price').onclick=()=>{notes([[880,0],[1175,.08,.25]]);burst(...mid($('price')),14,4);say(`SpaceX-i aktsia hind seisuga ${p.date.split('-').reverse().join('.')}. Hind võib tõusta ja langeda.`)}
+  quote=full50?TICKET2056/total:p.price;$('p1').textContent=full50?'Aktsia 2056: '+usd(quote):'SpaceX aktsia '+usd(quote);$('price').hidden=false;value();tray();
+  $('price').onclick=()=>{notes([[880,0],[1175,.08,.25]]);burst(...mid($('price')),14,4);say(full50?`Oletus: kui pilet maksab aastal 2056 ${usd(TICKET2056)}, peab üks aktsia siis maksma ${usd(quote)}. Täna maksab see ${usd(p.price)}.`:`SpaceX-i aktsia hind seisuga ${p.date.split('-').reverse().join('.')}. Hind võib tõusta ja langeda.`)}
 }).catch(()=>{})}
 addEventListener('hashchange',()=>location.reload());
 </script></body></html>
